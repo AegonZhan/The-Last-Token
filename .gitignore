@@ -1,0 +1,10 @@
+node_modules/
+.env*
+*.log
+*.pem
+*.key
+.pnpm-store/
+coverage/
+out/
+dist/
+private/
