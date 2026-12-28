@@ -1,0 +1,91 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cream:#fff3df;--gold:#ffcf8b;--muted:#bec5d2;--line:#e7e7f531;--gutter:clamp(32px,6vw,132px)}
+body{margin:0;min-height:max(740px,100svh);color:var(--cream);background:#070d1c;position:relative;display:flex;flex-direction:column;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;z-index:-1}
+a,button,input{color:inherit;background:none;font:inherit;border:0;padding:0;text-decoration:none}
+button,a,summary{cursor:pointer;transition:color .18s,background-color .18s,box-shadow .18s}
+button:hover,a:hover,summary:hover{color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:5px}
+button:disabled{opacity:.5;cursor:not-allowed}
+header,footer,.row,.entry,.tag,#network{display:flex;align-items:center}
+header,footer{margin:0 var(--gutter);gap:26px}
+header{height:96px;gap:18px}
+.logo{display:flex;align-items:center}
+header>span,.tag,aside small{font:12px/1.4 ui-monospace,Consolas,monospace;letter-spacing:2px}
+header>span{font:600 12px/1.4 system-ui,sans-serif;letter-spacing:2.6px}
+#network{margin-left:auto;font-size:13px;border:1px solid var(--line);border-radius:36px;padding:8px 15px;background:#10172766;gap:9px}
+#network svg{color:#b8c8f7}
+#network span{color:var(--muted);font-size:12px}
+#network span:before{content:'·';padding-right:8px}
+main{margin:auto 0 auto calc(var(--gutter) + 2.5vw);width:min(39vw,520px);padding:32px 0 28px}
+.tag{gap:10px;color:var(--gold);font-size:12px;letter-spacing:2.1px}
+.tag b{font:21px/1 system-ui}
+h1{font:normal clamp(84px,min(8.4vw,14vh),166px)/.9 Georgia,"Times New Roman",serif;letter-spacing:-.061em;margin:26px 0 24px}
+i{font-weight:400}
+em{color:var(--gold);font-style:normal}
+p{color:#d1d5df;letter-spacing:.045em;margin:0}
+main>p{font-size:clamp(14px,1.12vw,19px);text-wrap:balance}
+form{margin-top:clamp(26px,5vh,56px);max-width:432px}
+label{font-size:13px;color:#dddfeb;letter-spacing:1px;display:block;margin-bottom:10px}
+.entry,#contract{background:#0d1322d4;border:1px solid #eff1ff50;border-radius:10px;width:100%;padding:0 17px}
+.entry:focus-within,#contract:focus{outline:none;border-color:var(--gold)}
+input{min-width:0;flex:1;height:54px;font-size:16px}
+.entry input:focus{outline:none}
+.entry small{color:var(--muted);font:12px monospace;white-space:nowrap;padding-left:9px}
+.row{gap:12px;margin-top:14px}
+.row button,#deploy{border:1px solid #eee8dc62;border-radius:10px;font-size:15px;letter-spacing:.03em;font-weight:500;height:50px;flex:1;white-space:nowrap;background:#15192899}
+.row button:hover,#deploy:hover,#network:hover{border-color:var(--gold);background-color:#2a2831}
+.row .gold{color:#21150e;background:var(--gold);border-color:transparent;font-weight:650}
+.row .gold:hover{color:#100f0e;background:#ffe0aa;box-shadow:0 0 22px #ffc07726}
+output{display:block;color:var(--muted);font-size:13px;margin-top:13px;min-height:22px;white-space:pre-line;overflow-wrap:anywhere}
+[data-error=true]{color:#ffac92!important}
+aside{position:absolute;top:66%;left:52%;width:39%;text-align:center;text-shadow:0 1px 12px #040816;pointer-events:none;transform:translateY(-20%)}
+#poem{font:normal clamp(21px,2.2vw,42px)/1.58 Georgia,"Songti SC",SimSun,serif;letter-spacing:.15em;overflow-wrap:anywhere;color:#ffe3b5;transition:opacity .5s;max-height:5em}
+#poem.long{font-size:clamp(15px,1.3vw,26px);letter-spacing:.04em}
+aside small{display:inline-block;font-size:10px;color:#edd4b5;letter-spacing:2px;margin-top:14px}
+footer{border-top:1px solid var(--line);height:75px;color:#c6cbd8;font-size:13px}
+#paper{margin-left:auto;color:var(--gold)}
+#paper-dialog{width:720px;max-width:min(93vw,760px)}
+#sheet{display:block;width:100%;aspect-ratio:3/2;background:#fffcf3}
+dialog{padding:38px;max-width:min(490px,93vw);max-height:92svh;border-radius:20px;background:#10182a;color:var(--cream);border:1px solid var(--line);box-shadow:0 36px 90px #0009}
+dialog::backdrop{background:#020713be;backdrop-filter:blur(9px)}
+dialog .close{position:absolute;right:14px;top:10px;font-size:27px;width:40px;color:#ddd}
+dialog h2{font:normal 25px/1.6 Georgia,"Songti SC",SimSun,serif;margin:16px 0}
+dialog p{font-size:14px;line-height:1.85;margin:12px 0}
+blockquote{margin:20px 0;padding:8px 14px;color:var(--gold);border-left:2px solid var(--gold);overflow-wrap:anywhere}
+dialog a,summary{color:var(--gold);font-size:14px}
+details{margin-top:22px}
+#deploy{padding:0 14px;width:100%}
+#contract{font:14px monospace}
+@media(max-width:840px){
+ :root{--gutter:6vw}
+ body{min-height:100svh}
+ header{height:72px;gap:10px}
+ header img{width:52px}
+ header>span{letter-spacing:1.4px;font-size:10px}
+ #network{padding:7px 10px;gap:6px}
+ #network span{font-size:11px}
+ main{display:flex;flex-direction:column;align-items:center;margin:0 auto;width:100%;padding:24px var(--gutter) 12px;text-align:center}
+ h1{font-size:clamp(42px,10vw,76px);line-height:1.1;margin:12px 0}
+ h1 br{display:none}
+ h1 i:before{content:" "}
+ .tag{font-size:10px}
+ main>p{font-size:13px}
+ form{margin-top:clamp(344px,79vw,486px);width:100%;text-align:left}
+ aside{left:7%;width:86%;top:calc(72px + 24px + 21px + 24px + clamp(46.2px,11vw,83.6px) + 22px + clamp(344px,79vw,486px) - 71px)}
+ aside small{margin-top:6px;font-size:9px}
+ #poem.long{font-size:14px}
+ footer{margin-top:auto;height:64px;font-size:12px;gap:14px}
+ dialog{padding:30px 22px}
+}
+@media(max-width:520px){#network{font-size:0;gap:2px}#network span:before{content:"";padding:0}#network span{margin-left:6px}#network svg{width:10px}footer{gap:0;justify-content:space-between}#save{margin:0}.row button{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:520px){#paper{margin:0}footer{font-size:11px;gap:5px;flex-wrap:wrap}}
+@page{size:A4 landscape;margin:0}
+@media print{
+  body:has(#paper-dialog[open]){display:block;position:static;width:297mm;min-height:0;height:209mm;background:white}
+  body:has(#paper-dialog[open]) > :not(#paper-dialog),#paper-dialog > :not(#sheet){display:none!important}
+  #paper-dialog[open]{display:block;position:absolute;inset:15mm auto auto 13.5mm;max-width:none;max-height:none;width:270mm;height:180mm;border:0;background:white;box-shadow:none;padding:0;margin:0;border-radius:0;overflow:visible}
+  #paper-dialog::backdrop{background:transparent;backdrop-filter:none}
+  #sheet{width:270mm;height:180mm;print-color-adjust:exact}
+}

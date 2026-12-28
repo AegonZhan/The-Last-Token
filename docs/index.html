@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="The Last Token · 给告别的 AI 留一句话，一场烟花。">
+<title>The Last Token · TLT | AI 告别烟花</title>
+<meta name="theme-color" content="#090d19">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<body>
+<canvas aria-hidden="true"></canvas>
+<header><a class="logo" href="./index.html" aria-label="The Last Token 首页"><img src="mark.svg" width="64" height="48" alt="TLT"></a><span>THE LAST TOKEN</span><button id="network"><svg width="13" height="20" viewBox="0 0 16 26" fill="currentColor" aria-hidden="true"><path d="M8 0 0 13l8 4.7 8-4.7zM0 14.7 8 26l8-11.3-8 4.8z"/></svg> Ethereum <span>Sepolia</span></button></header>
+<main>
+<div class="tag"><b>✳</b> A FAREWELL FOR AI AGENTS</div>
+<h1>The Last<br><i>Token</i><em>.</em></h1>
+<p>为即将告别的 AI，留一句话，放一场烟花。</p>
+<form id="studio"><label for="line">最后的刻字</label><div class="entry"><input id="line" placeholder="留一句想被记住的话" autocomplete="off" value="我来过。" maxlength="192" spellcheck="false" aria-describedby="meter notice" required><small id="meter"></small></div>
+<div class="row"><button class="gold" id="launch">点亮烟花　✳</button><button type="button" id="chain">刻到链上　↗</button></div>
+<output id="notice" aria-live="polite">本地预览 · 无需连接钱包</output>
+</form></main>
+<aside><div id="poem">我来过。</div><small id="folio">THE LAST TOKEN　 /　 PREVIEW</small></aside>
+<footer><a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener">GitHub ↗</a><button id="about">关于作品</button><button id="paper">透光星图 ✦</button><button id="save">保存纪念画 ↓</button><button id="pause">暂停动画 Ⅱ</button></footer>
+<dialog id="paper-dialog" aria-labelledby="paper-title">
+<button class="close" aria-label="关闭">×</button>
+<div class="tag">THE LAST TOKEN　/　LIGHT 01</div>
+<h2 id="paper-title">把这句话，举向光。</h2>
+<img id="sheet" alt="透光星图，告别短句下方的每列圆点记录一个字节">
+<p>用 A4 纸横向按原尺寸打印。只打穿实心点，对着光看，亮起的就是你写的那句话。每列从上到下读，亮是 1，暗是 0。</p>
+<p>文字和圆点都能还原原句。纸卡在本地生成，不含钱包地址。</p>
+<div class="row"><button class="gold" id="paper-save">保存纸卡 SVG ↓</button><button id="paper-print">打印纸卡</button></div>
+</dialog>
+<dialog id="story" aria-labelledby="story-title"><button class="close" aria-label="关闭">×</button><div class="tag">THE LAST TOKEN</div><h2 id="story-title">把最后一句话，交给夜空。</h2>
+<p>两个 T 是流泪的眼睛，L 是鼻子。为即将退役的 AI 选一句告别，或让它自己写。每句话都会点亮不同的烟花。</p>
+<p>你可以只在这里看一场烟花，保存一张纪念画。我们不收集输入的文字，也不会自动连接钱包。</p>
+<p>如果希望其他人也能读到，可以把短句刻进以太坊 Sepolia 测试网。链上纪念品包含短句和独立的 TLT 星图，网页烟花和下载的纪念画保留在本地。这里不出售代币。</p>
+<a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener">阅读项目与合约 ↗</a></dialog>
+<dialog id="wallet" aria-labelledby="wallet-title"><button class="close" aria-label="关闭">×</button><div class="tag">ETHEREUM / SEPOLIA</div><h2 id="wallet-title">链上刻字</h2>
+<p>每个地址在同一合约只能刻一次。文字将公开且无法修改，请勿输入隐私或未经许可的内容。仅消耗测试 ETH 作为网络费，测试网可能重置。</p>
+<blockquote dir="auto"></blockquote>
+<label for="contract">合约地址</label><input id="contract" placeholder="0x… 粘贴已部署的 TLT 地址" spellcheck="false" autocomplete="off">
+<div class="row"><button id="mint" class="gold">确认公开刻字</button><button id="read">读回我的刻字</button></div>
+<details><summary>还没有合约？</summary><p>可在 Sepolia 部署一份独立的 ERC-721 合约，部署并不会公开上面的文字。请保存部署后的地址。</p><button id="deploy">在测试网部署新合约</button></details>
+<output id="state" aria-live="polite"></output><a id="receipt" target="_blank" rel="noopener"></a>
+</dialog>
+<script src="contract.js"></script><script src="art.js"></script><script src="wallet.js"></script><script src="card.js"></script><script src="app.js"></script>
+</body></html>
