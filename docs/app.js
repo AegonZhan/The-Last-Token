@@ -16,7 +16,7 @@
     $('meter').dataset.error=n>96;
     const message=!line.value.trim()?'请写下一句告别。':n>96?'请缩短至 96 个 UTF-8 字节以内，约 32 个汉字。':'';
     notice(message||'本地预览 · 无需连接钱包',!!message);
-    for(const id of ['launch','save','chain'])$(id).disabled=!!message;
+    for(const id of ['launch','save','chain','paper'])$(id).disabled=!!message;
     return !message;
   }
   function stage(text,animate){
@@ -44,6 +44,27 @@
     notice('已请求保存 PNG 纪念画 · 仅保存在本地');
   };
   $('about').onclick=()=>$('story').showModal();
+  const paper=$('paper-dialog'),sheet=$('sheet');
+  let url;
+  $('paper').onclick=()=>{
+    if(!update())return;
+    try {
+      const svg=TLTCard.card(line.value);
+      url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+      $('paper-print').disabled=true;
+      sheet.onload=()=>{$('paper-print').disabled=false};
+      sheet.src=url;
+      paper.showModal();
+    }catch(e){notice(e.message,true)}
+  };
+  paper.onclose=()=>{
+    URL.revokeObjectURL(url);sheet.removeAttribute('src');
+  };
+  $('paper-save').onclick=()=>{
+    const a=document.createElement('a');
+    a.href=url;a.download='TLT-Light-01.svg';a.click();
+  };
+  $('paper-print').onclick=()=>window.print();
   for(const close of document.querySelectorAll('.close'))close.onclick=()=>close.closest('dialog').close();
   function openDialog(){
     modal.querySelector('blockquote').textContent=line.value;

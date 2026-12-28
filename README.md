@@ -18,7 +18,16 @@ Open [127.0.0.1:4173](http://127.0.0.1:4173). The interface is in Chinese.
 
 * **点亮烟花** plays the farewell animation. The line determines the visual seed. Motion can be paused and the initial view respects reduced-motion preferences.
 * **保存纪念画** downloads an 1800 × 2240 PNG locally. This keepsake is independent of the NFT.
+* **透光星图** creates a self-contained, printable SVG light card. It does not include a wallet address. Both its visible inscription and the dots disclose the exact text. Only share a line you want others to read.
 * **刻到链上** opens the optional Ethereum Sepolia experiment. Only publish words you have permission to share. Do not put private messages or personal data on a public ledger.
+
+## Light 01 · 透光星图
+
+Print a single landscape A4 page at actual size. Turn off browser headers and footers. The artwork measures 270 × 180 mm. Solid dots mark holes, hollow circles stay intact. A 1 mm pinhole fits inside the 1.7 mm mark. The minimum center spacing is 4.6 mm. Hold it to the light.
+
+To read the card without the site, follow the numbered columns, reading the upper band first. Each column is a byte. From top to bottom the eight rows have weights 128, 64, 32, 16, 8, 4, 2 and 1. Add the weights of the pierced dots and concatenate the bytes in sequence. Decode the full sequence as UTF-8, including any character spanning both bands. The card is readable as printed even if no holes are made.
+
+点「透光星图」，即可保存无脚本的 SVG 文件，或按 A4 横向、原尺寸打印。每个实心点代表 1，空心点代表 0。沿列号顺序，每列从上到下读八位。两排数据先拼在一起，再按 UTF-8 解码。它是一份可复制的明文作品，不适合保存秘密。
 
 ## Sepolia · test only
 

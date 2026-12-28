@@ -44,7 +44,9 @@ aside{position:absolute;top:66%;left:52%;width:39%;text-align:center;text-shadow
 #poem.long{font-size:clamp(15px,1.3vw,26px);letter-spacing:.04em}
 aside small{display:inline-block;font-size:10px;color:#edd4b5;letter-spacing:2px;margin-top:14px}
 footer{border-top:1px solid var(--line);height:75px;color:#c6cbd8;font-size:13px}
-#save{margin-left:auto}
+#paper{margin-left:auto;color:var(--gold)}
+#paper-dialog{width:720px;max-width:min(93vw,760px)}
+#sheet{display:block;width:100%;aspect-ratio:3/2;background:#fffcf3}
 dialog{padding:38px;max-width:min(490px,93vw);max-height:92svh;border-radius:20px;background:#10182a;color:var(--cream);border:1px solid var(--line);box-shadow:0 36px 90px #0009}
 dialog::backdrop{background:#020713be;backdrop-filter:blur(9px)}
 dialog .close{position:absolute;right:14px;top:10px;font-size:27px;width:40px;color:#ddd}
@@ -78,3 +80,12 @@ details{margin-top:22px}
 }
 @media(max-width:520px){#network{font-size:0;gap:2px}#network span:before{content:"";padding:0}#network span{margin-left:6px}#network svg{width:10px}footer{gap:0;justify-content:space-between}#save{margin:0}.row button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:520px){#paper{margin:0}footer{font-size:11px;gap:5px;flex-wrap:wrap}}
+@page{size:A4 landscape;margin:0}
+@media print{
+  body:has(#paper-dialog[open]){display:block;position:static;width:297mm;min-height:0;height:209mm;background:white}
+  body:has(#paper-dialog[open]) > :not(#paper-dialog),#paper-dialog > :not(#sheet){display:none!important}
+  #paper-dialog[open]{display:block;position:absolute;inset:15mm auto auto 13.5mm;max-width:none;max-height:none;width:270mm;height:180mm;border:0;background:white;box-shadow:none;padding:0;margin:0;border-radius:0;overflow:visible}
+  #paper-dialog::backdrop{background:transparent;backdrop-filter:none}
+  #sheet{width:270mm;height:180mm;print-color-adjust:exact}
+}

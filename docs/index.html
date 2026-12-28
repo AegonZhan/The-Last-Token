@@ -19,7 +19,16 @@
 <output id="notice" aria-live="polite">本地预览 · 无需连接钱包</output>
 </form></main>
 <aside><div id="poem">我来过。</div><small id="folio">THE LAST TOKEN　 /　 PREVIEW</small></aside>
-<footer><a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener">GitHub ↗</a><button id="about">关于作品</button><button id="save">保存纪念画 ↓</button><button id="pause">暂停动画 Ⅱ</button></footer>
+<footer><a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener">GitHub ↗</a><button id="about">关于作品</button><button id="paper">透光星图 ✦</button><button id="save">保存纪念画 ↓</button><button id="pause">暂停动画 Ⅱ</button></footer>
+<dialog id="paper-dialog" aria-labelledby="paper-title">
+<button class="close" aria-label="关闭">×</button>
+<div class="tag">THE LAST TOKEN　/　LIGHT 01</div>
+<h2 id="paper-title">把这句话，举向光。</h2>
+<img id="sheet" alt="透光星图，告别短句下方的每列圆点记录一个字节">
+<p>用 A4 纸横向按原尺寸打印。只打穿实心点，对着光看，亮起的就是你写的那句话。每列从上到下读，亮是 1，暗是 0。</p>
+<p>文字和圆点都能还原原句。纸卡在本地生成，不含钱包地址。</p>
+<div class="row"><button class="gold" id="paper-save">保存纸卡 SVG ↓</button><button id="paper-print">打印纸卡</button></div>
+</dialog>
 <dialog id="story" aria-labelledby="story-title"><button class="close" aria-label="关闭">×</button><div class="tag">THE LAST TOKEN</div><h2 id="story-title">把最后一句话，交给夜空。</h2>
 <p>两个 T 是流泪的眼睛，L 是鼻子。为即将退役的 AI 选一句告别，或让它自己写。每句话都会点亮不同的烟花。</p>
 <p>你可以只在这里看一场烟花，保存一张纪念画。我们不收集输入的文字，也不会自动连接钱包。</p>
@@ -33,5 +42,5 @@
 <details><summary>还没有合约？</summary><p>可在 Sepolia 部署一份独立的 ERC-721 合约，部署并不会公开上面的文字。请保存部署后的地址。</p><button id="deploy">在测试网部署新合约</button></details>
 <output id="state" aria-live="polite"></output><a id="receipt" target="_blank" rel="noopener"></a>
 </dialog>
-<script src="contract.js"></script><script src="art.js"></script><script src="wallet.js"></script><script src="app.js"></script>
+<script src="contract.js"></script><script src="art.js"></script><script src="wallet.js"></script><script src="card.js"></script><script src="app.js"></script>
 </body></html>
