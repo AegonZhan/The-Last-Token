@@ -3,7 +3,8 @@
 (() => {
   'use strict';
   function schedule(audio,raw,start,step,sound){
-    const bus=audio.createGain();
+    const bus=audio.createGain(),activeNotes=new Set();
+    let end=start+12;
     bus.gain.value=sound?1:0;bus.connect(audio.destination);
     const tones=[24,23,21,19,17,16,14,12,11,9,7,5,4,2,0];
     const active=i=>raw[i>>3]&(128>>(i&7));
@@ -11,6 +12,9 @@
       const hits=tones.filter((_,y)=>active(x*15+y));
       for(const semitones of hits){
         const at=start+x*.25,osc=audio.createOscillator(),gain=audio.createGain();
+        end=Math.max(end,at+1.31);
+        activeNotes.add(osc);
+        osc.onended=()=>activeNotes.delete(osc);
         osc.frequency.value=261.625565*2**(semitones/12);
         gain.gain.setValueAtTime(0,at);
         gain.gain.linearRampToValueAtTime(.16/hits.length,at+.006);
@@ -18,7 +22,11 @@
         osc.connect(gain);gain.connect(bus);osc.start(at);osc.stop(at+1.31);
       }
     }
-    return bus;
+    return {gain:bus.gain,end,stop(){
+      for(const osc of activeNotes)osc.stop();
+      activeNotes.clear();
+      bus.disconnect();
+    }};
   }
 
   // Self-contained. The recipient needs no installation or network.
@@ -28,11 +36,14 @@
     const zh=document.documentElement.lang==='zh-CN';
     const label=(en,cn)=>zh?cn:en;
     let bytes;
+    const canCheck=!!globalThis.crypto?.subtle?.digest;
     try{
       bytes=Uint8Array.from(atob($('work').textContent.trim()),c=>c.charCodeAt(0));
       if(bytes.length!==382||String.fromCharCode(...bytes.slice(0,4))!=='TLT2')throw Error();
-      const signature=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes.slice(0,350)));
-      if(!signature.every((value,index)=>value===bytes[350+index]))throw Error();
+      if(canCheck){
+        const checksum=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes.slice(0,350)));
+        if(!checksum.every((value,index)=>value===bytes[350+index]))throw Error();
+      }
     }catch{
       $('notice').textContent=label('Could not verify this file. Use a browser with Web Crypto.','文件校验失败，请核对原件并在支持 Web Crypto 的浏览器中打开。');
       return;
@@ -54,7 +65,7 @@
     }
     function stop(){
       epoch++;playing=false;cancelAnimationFrame(id);
-      if(track){track.disconnect();track=null}
+      if(track){track.stop();track=null}
       $('play').textContent=label('▶ Play','▶ 播放');
     }
     $('play').onclick=async()=>{
@@ -65,7 +76,7 @@
         await clock.resume();
       }catch{
         clock=null;
-        $('notice').textContent=label('Sound unavailable. Showing pictures only.','声音不可用，仅显示画面。');
+        $('notice').textContent=verification+' · '+label('Sound unavailable. Showing pictures only.','声音不可用，仅显示画面。');
       }
       if(run!==epoch||document.hidden)return;
       const start=now()+.05-step/4;
@@ -74,8 +85,8 @@
       $('play').textContent=label('Ⅱ Pause','Ⅱ 暂停');
       function tick(){
         const t=Math.floor((now()-start)*4);
-        if(t>=48){stop();step=0;paint();return}
-        if(t>=0&&t!==step){step=t;paint()}
+        if(now()>=(track?.end??start+12)){stop();step=0;paint();return}
+        if(t>step&&t<48){step=t;paint()}
         id=requestAnimationFrame(tick);
       }
       id=requestAnimationFrame(tick);
@@ -94,7 +105,8 @@
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
     for(const el of document.querySelectorAll('button,input'))el.disabled=false;
     paint();
-    $('notice').textContent=label('Offline · 12 seconds · Checksum matches','离线作品 · 12 秒 · 校验一致');
+    const verification=canCheck?label('Checksum matches','校验一致'):label('Unverified · Web Crypto unavailable','未校验 · 此环境缺少 Web Crypto');
+    $('notice').textContent=label('Offline · 12 seconds · ','离线作品 · 12 秒 · ')+verification;
   }
   const base64=arr=>btoa(String.fromCharCode(...arr));
   const hash=async text=>base64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))));

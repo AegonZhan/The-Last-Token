@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {runInNewContext} from 'node:vm';
 import {createHash} from 'node:crypto';
 import '../docs/light02.js';
 import '../docs/scan02.js';
@@ -34,14 +35,23 @@ test('standard CRC32 and recovery after swapping, turning and shifting scans',()
   assert.equal(crc32(Buffer.from('123456789')),'CBF43926');
   const a=sheet(source,false),b=sheet(source,true,true);
   assert.deepEqual(recover(b,a,code.toLowerCase()),source);
-  assert.deepEqual(recover(a,b,code),source);
+  assert.deepEqual(Scan02.readScans(a,b,code),{bytes:source,corrected:false});
   const blank=new Uint8Array(346);
   assert.deepEqual(recover(sheet(blank,true),sheet(blank,false),crc32(blank)),blank);
 });
 
+test('independent mirrors, light ink, dark paper and one wrong bit on either page',()=>{
+  for(const i of [0,89,90,345]){
+    const edited=source.slice();edited[i]^=128;
+    const a=sheet(edited,false),b=sheet(edited,true);
+    for(let j=0;j<a.length;j+=1782)a.subarray(j,j+1782).reverse();
+    assert.deepEqual(Scan02.readScans(a.map(x=>x<100?162:233),b.map(x=>x<100?40:128),code),{bytes:source,corrected:true});
+  }
+});
+
 test('damaged and mismatched scans, bad codes and missing marks are refused',()=>{
   const a=sheet(source,false),b=sheet(source,true);
-  const edited=source.slice();edited[44]^=1;
+  const edited=source.slice();edited[44]^=3;
   assert.throws(()=>recover(a,a,code),/match/);
   assert.throws(()=>recover(sheet(edited,false),b,code),/match/);
   assert.throws(()=>recover(a,b,'BAD'),/code/);
@@ -94,4 +104,70 @@ test('playback schedules chords and the last step at the expected pitch and time
   notes.length=0;
   assert.equal(schedule(audio,raw,10,1,false).gain.value,0);
   assert.deepEqual(notes,[[10.25,440],[21.75,880]]);
+});
+
+// Run the actual exported script against a controllable audio clock.
+async function player({subtle=true,damage=false}={}){
+  const raw=new Uint8Array(346);
+  raw[89]=1; // last possible note
+  const html=await build(raw,true);
+  const data=Buffer.from(html.split('id="work">')[1].split('<')[0],'base64');
+  if(damage)data[42]^=1;
+  const nodes={},stops=[];
+  const get=id=>nodes[id]??={disabled:true};
+  get('work').textContent=data.toString('base64');
+  get('screen').getContext=()=>({beginPath(){},arc(){},fill(){},clearRect(){}});
+  let frame,clock,disconnects=0;
+  class AudioContext{
+    constructor(){clock=this;this.currentTime=0}
+    resume(){}
+    createGain(){
+      return {connect(){},disconnect(){disconnects++},gain:{
+        setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}
+      }};
+    }
+    createOscillator(){
+      return {frequency:{},connect(){},start(){},stop(at){stops.push(at)}};
+    }
+  }
+  await runInNewContext(html.split('<script>')[1].split('</script>')[0],{
+    atob,crypto:subtle?crypto:undefined,AudioContext,
+    document:{documentElement:{lang:'zh-CN'},getElementById:get,
+      addEventListener(){},querySelectorAll:()=>Object.values(nodes)},
+    requestAnimationFrame(fn){frame=fn;return 1},cancelAnimationFrame(){frame=null}
+  });
+  return {get,stops,disconnected:()=>disconnects,tick(t){clock.currentTime=t;frame()}};
+}
+
+test('missing Web Crypto labels playback unverified while failed checksums block playback',async()=>{
+  const {get}=await player({subtle:false});
+  assert.match(get('notice').textContent,/未校验/);
+  await get('play').onclick();
+  assert.match(get('play').textContent,/暂停/);
+  const damaged=await player({damage:true});
+  assert.match(damaged.get('notice').textContent,/校验失败/);
+  assert.equal(damaged.get('play').onclick,undefined);
+});
+
+test('resuming stays on the selected step, pause stops scheduled notes, final note rings out',async()=>{
+  const {get,tick,stops,disconnected}=await player();
+  get('seek').value=12;get('seek').oninput();
+  await get('play').onclick();
+  tick(.01);
+  assert.equal(get('seek').value,12);
+  await get('play').onclick();
+  assert.equal(disconnected(),1);
+  assert.deepEqual(stops.slice(1),[undefined]);
+  await get('play').onclick();
+  tick(.02);
+  assert.equal(get('seek').value,12);
+  tick(8.9);
+  assert.equal(get('seek').value,47);
+  tick(9.1);
+  assert.equal(disconnected(),1);
+  tick(10.1);
+  assert.equal(disconnected(),1);
+  tick(10.2);
+  assert.equal(disconnected(),2);
+  assert.equal(get('seek').value,0);
 });

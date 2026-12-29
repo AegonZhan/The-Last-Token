@@ -18,7 +18,10 @@ def corner(view, right, bottom):
     w, h = view.size
     x0, y0 = (w - 142 if right else 0), (h - 110 if bottom else 0)
     crop = view.crop((x0, y0, x0 + 142, y0 + 110))
-    dark = {(i % 142, i // 142) for i, v in enumerate(crop.tobytes()) if v < 145}
+    # A registration square covers about 0.9% of a corner.
+    pixels = sorted(crop.tobytes())
+    threshold = (pixels[len(pixels)//250] + pixels[len(pixels)//2])/2
+    dark = {(i % 142, i // 142) for i, v in enumerate(crop.tobytes()) if v < threshold}
     candidates = []
     while dark:
         seed = dark.pop()
@@ -41,7 +44,7 @@ def corner(view, right, bottom):
     if not candidates:
         raise ValueError('Missing corner square. Keep all four marks and use a brighter, flatter scan.')
     _, x, y = min(candidates)
-    return x, y
+    return x, y, threshold
 
 
 def projector(points):
@@ -74,22 +77,25 @@ def read_page(path):
         raise ValueError('Use a larger scan, preferably 200 dpi or higher')
     view = im.resize((1188,840), Image.Resampling.LANCZOS)
     marks = [corner(view,r,b) for r,b in ((0,0),(1,0),(1,1),(0,1))]
-    xy = projector(marks)
+    xy = projector([(x,y) for x,y,_ in marks])
+    t0,t1,t2,t3 = [t for _,_,t in marks]
     def dark(x,y):
         # A hollow dot has a 0.47 mm white centre. Sample a small cross.
         values = []
         for dx,dy in ((0,0),(-.14,0),(.14,0),(0,.14),(0,-.14)):
             u,v = xy(x+dx,y+dy)
             values.append(im.getpixel((int(u*im.width),int(v*im.height))))
-        return sorted(values)[2] < 145
+        u,v = (x-8)/281,(y-8)/193
+        threshold = (1-v)*((1-u)*t0+u*t1)+v*((1-u)*t3+u*t2)
+        return sorted(values)[2] < threshold
     return dark
 
 
-def read_bits(sample, points, inverted):
+def read_bits(sample, points, orientation):
     result = bytearray()
     value = 0
     for index,(x,y) in enumerate(points):
-        flag = sample(297-x,209-y) if inverted else sample(x,y)
+        flag = sample(297-x if orientation & 1 else x, 209-y if orientation & 2 else y)
         value = (value << 1) | flag
         if index%8 == 7:
             result.append(value)
@@ -97,25 +103,48 @@ def read_bits(sample, points, inverted):
     return bytes(result)
 
 
-def recover(paths, crc):
+def read_scans(paths, crc):
     if not re.fullmatch('[0-9A-Fa-f]{8}', crc):
         raise ValueError('Enter the eight printed CRC32 digits')
     score = [(31+5*x,51+6*y) for x in range(48) for y in range(15)]
     frames = [(23.25+68*(n%4)+3.1*x,47+76*(n//4)+3.1*y)
               for n in range(8) for y in range(16) for x in range(16)]
     pages = [read_page(path) for path in paths]
+    target = int(crc,16)
     results = set()
+    corrected = True
+    corrections = {}
+    probe = bytearray(346)
+    base = zlib.crc32(probe)
+    for i in range(2768):
+        probe[i//8] = 128 >> (i%8)
+        delta = base ^ zlib.crc32(probe)
+        if delta in corrections:
+            raise ValueError('Ambiguous single-bit correction')
+        corrections[delta] = i
+        probe[i//8] = 0
     for a,b in (pages,pages[::-1]):
-        first = [read_bits(a,score,flip) for flip in (False,True)]
-        last = [read_bits(b,frames,flip) for flip in (False,True)]
+        first = [read_bits(a,score,flip) for flip in range(4)]
+        last = [read_bits(b,frames,flip) for flip in range(4)]
         for music in first:
             for film in last:
                 data = music+film
-                if zlib.crc32(data) == int(crc,16):
+                bit = corrections.get(target ^ zlib.crc32(data))
+                if bit is not None:
+                    fixed = bytearray(data)
+                    fixed[bit//8] ^= 128 >> (bit%8)
+                    data = bytes(fixed)
+                if zlib.crc32(data) == target:
+                    if bit is None:
+                        corrected = False
                     results.add(data)
     if len(results)!=1:
         raise ValueError('No unique CRC match. Check the page pair, printed code and scan quality.')
-    return results.pop()
+    return results.pop(), corrected
+
+
+def recover(paths, crc):
+    return read_scans(paths, crc)[0]
 
 
 if __name__ == '__main__':
@@ -127,9 +156,9 @@ if __name__ == '__main__':
     try:
         if args.output.suffix.lower() != '.tlt':
             raise ValueError('Choose a new .tlt output file')
-        data = recover(args.pages,args.crc32)
+        data, corrected = read_scans(args.pages,args.crc32)
         with args.output.open('xb') as out:
             out.write(data)
-        print(json.dumps(dict(bytes=len(data),crc32=args.crc32.upper())))
+        print(json.dumps(dict(bytes=len(data),crc32=args.crc32.upper(),corrected=corrected)))
     except (ValueError,OSError,Image.DecompressionBombError) as exc:
         parser.error(str(exc))

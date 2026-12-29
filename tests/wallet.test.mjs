@@ -12,10 +12,15 @@ test('browser encoding agrees with the standard ABI encoder',()=>{
     assert.equal('0x'+encode(line),bytes);
     assert.equal(decode(bytes),line);
   }
-  for(const line of ['', ' ', 'a'.repeat(97),'🙂'.repeat(25)])assert.throws(()=>encode(line));
+  for(const line of ['x\x7f','x\n','', ' ', 'a'.repeat(97),'🙂'.repeat(25)])assert.throws(()=>encode(line));
+});
+test('explicit motif encoding matches ABI and rejects out of range values',()=>{
+  for(let n=0;n<4;n++)
+    assert.equal('0x'+encode('星',n),AbiCoder.defaultAbiCoder().encode(['string','uint8'],['星',n]));
+  for(const n of [-1,4,1.5,'0'])assert.throws(()=>encode('x',n));
 });
 test('wrong chain, incorrect runtime, missing address and rejection cannot reach send',async()=>{
-  for(const mode of ['chain','code','address','cancel','switch']){
+  for(const mode of ['chain','code','address','zero','cancel','switch']){
     const sent=[];
     const provider={request:async({method})=>{
       sent.push(method);
@@ -26,7 +31,7 @@ test('wrong chain, incorrect runtime, missing address and rejection cannot reach
       if(method==='eth_call')return '0x00';
       return [alice];
     }};
-    await assert.rejects(perform({...defaults,mode:'mint',address:mode==='address'?'':alice,provider}));
+    await assert.rejects(perform({...defaults,mode:'mint',address:mode==='address'?'':mode==='zero'?'0x'+'0'.repeat(40):alice,provider}));
     assert.ok(!sent.includes('eth_sendTransaction'));
   }
 });
@@ -42,7 +47,7 @@ test('wallet flow deploys in the local EVM, verifies runtime, writes once and re
         assert.equal(p.value,'0x0');
         assert.equal(p.chainId,'0xaa36a7');
         if(!p.to)assert.equal(p.data,artifact.init);
-        else assert.equal(p.data,api.encodeFunctionData('inscribe',[defaults.line]));
+        else assert.equal(p.data,api.encodeFunctionData('inscribeWithMotif',[defaults.line,2]));
         const result=await vm.exec(p.from,p.to,p.data);
         receipt={status:'0x1',contractAddress:result.address};
         sent++;
@@ -55,11 +60,12 @@ test('wallet flow deploys in the local EVM, verifies runtime, writes once and re
     }
   }};
   const {address}=await perform({...defaults,provider,mode:'deploy'});
-  const args={...defaults,provider,address};
+  const args={...defaults,provider,address,motif:2};
   await assert.rejects(perform({...args,mode:'read'}),/还没有/);
   const mint=await perform({...args,mode:'mint'});
   assert.equal(mint.saved,defaults.line);
   assert.equal(mint.id,1n);
+  assert.equal(mint.motif,2);
   assert.deepEqual(await perform({...args,mode:'read'}),mint);
   await assert.rejects(perform({...args,mode:'mint'}),/已刻过/);
   assert.equal(sent,2);

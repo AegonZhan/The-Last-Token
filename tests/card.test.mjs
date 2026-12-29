@@ -7,6 +7,20 @@ const card=globalThis.TLTCard.card;
 test('the downloadable example still opens with the current reader',()=>{
   const example=readFileSync(new URL('../docs/example.svg',import.meta.url),'utf8');
   assert.equal(globalThis.TLTCard.readCard(example),'I was here.');
+  assert.equal(TLTCard.readArtwork(example).motif,'indigo');
+});
+
+test('all four motifs are canonical and the attribute is never trusted',()=>{
+  const text='雨 & <script>  '+ '星'.repeat(16);
+  for(const motif of ['dusk','indigo','slate','frost']){
+    const svg=card(text,motif);
+    assert.deepEqual(TLTCard.readArtwork(svg),{text,motif});
+    assert.equal(decode(svg),text);
+    assert.throws(()=>TLTCard.readCard(svg.replace(motif,'constructor')));
+    assert.throws(()=>TLTCard.readCard(svg.replace(motif,motif==='slate'?'dusk':'slate')));
+    assert.throws(()=>TLTCard.readCard(svg.replace(' data-tlt-motif="'+motif+'"','')));
+  }
+  assert.throws(()=>card(text,'__proto__'));
 });
 // Decode only the printed discs, without looking at the title, desc or text.
 function decode(svg){

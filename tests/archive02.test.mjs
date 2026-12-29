@@ -11,7 +11,7 @@ test('the archive stores one complete work per sender, including silence',async(
   const vm=await localArchive();
   const methods=[];
   vm.api.forEachFunction(f=>methods.push(f.name));
-  assert.deepEqual(methods.sort(),['archive','instructions','read']);
+  assert.deepEqual(methods.sort(),['archive','count','instructions','read','writerAt']);
   await assert.rejects((await vm.reader()).read(a),/NoWork/);
   for(const n of [0,345,347,382])
     await assert.rejects(vm.write(a,new Uint8Array(n)),/InvalidLength/);
@@ -28,6 +28,9 @@ test('the archive stores one complete work per sender, including silence',async(
   await vm.write(b,silence);
   await assert.rejects(vm.write(b,work),/AlreadyArchived/);
   const view=await vm.reader();
+  assert.equal(await view.count(),2n);
+  assert.equal(await view.writerAt(1),a);
+  assert.equal(await view.writerAt(2),b);
   for(const [writer,raw] of [[a,work],[b,silence]])
     assert.deepEqual(getBytes(vm.api.decodeFunctionResult('read',await view.read(writer))[0]),raw);
   const guide=await view.guide();

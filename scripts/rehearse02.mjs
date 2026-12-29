@@ -47,6 +47,8 @@ export async function localArchive(){
       await vm.stateManager.getStateRoot();
       const view=await vm.shallowCopy();
       return {
+        count:async()=>BigInt((await invoke(view,stranger,'count',[])).reply),
+        writerAt:async id=>api.decodeFunctionResult('writerAt',(await invoke(view,stranger,'writerAt',[id])).reply)[0],
         read:async who=>(await invoke(view,stranger,'read',[who])).reply,
         guide:async()=>api.decodeFunctionResult('instructions',(await invoke(view,stranger,'instructions',[])).reply)[0]
       };

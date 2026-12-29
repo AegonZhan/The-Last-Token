@@ -108,7 +108,7 @@
   }
   function halt(){
     runId++;playing=false;cancelAnimationFrame(timer);
-    if(bus){bus.disconnect();bus=null}
+    if(bus){bus.stop();bus=null}
     labels();
   }
   function remember(){
@@ -166,8 +166,8 @@
     if(audio)bus=Player02.schedule(audio,raw,started,step,sound);
     function tick(){
       const current=Math.floor((now()-started)*4);
-      if(current>=48){halt();step=0;render();follow();return}
-      if(current>=0&&current!==step){step=current;render();follow()}
+      if(now()>=(bus?.end??started+12)){halt();step=0;render();follow();return}
+      if(current>step&&current<48){step=current;render();follow()}
       timer=requestAnimationFrame(tick);
     }
     timer=requestAnimationFrame(tick);
@@ -244,9 +244,11 @@
       if(id!==loadId||!reader.open)return;
       const last=await Scan02.raster(b);
       if(id!==loadId||!reader.open)return;
-      const next=Scan02.recover(first,last,code);
+      const {bytes:next,corrected}=Scan02.readScans(first,last,code);
       reader.close();replace(next);
-      message('Recovered 346 bytes · CRC32 '+Scan02.crc32(next),'读回 346 字节 · CRC32 '+Scan02.crc32(next));
+      const crc=' · CRC32 '+Scan02.crc32(next);
+      if(corrected)message('Corrected one bit. Check the original'+crc,'已修正一处错点，请核对原件'+crc);
+      else message('Recovered 346 bytes'+crc,'读回 346 字节'+crc);
     }catch(error){
       if(id!==loadId||!reader.open)return;
       scanBusy(false);status.dataset.error=true;

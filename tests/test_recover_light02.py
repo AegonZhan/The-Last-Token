@@ -4,7 +4,7 @@ import unittest
 import zlib
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
-from scripts.recover_light02 import recover
+from scripts.recover_light02 import recover, read_scans
 
 
 def sheet(data, page):
@@ -52,11 +52,20 @@ class RecoveryTest(unittest.TestCase):
         pages = [compressed(sheet(raw[:90],1)),compressed(sheet(raw[90:],2))]
         self.assertEqual(recover(pages,f'{zlib.crc32(raw):08X}'),raw)
 
+    def test_mirrored_faint_and_single_bit_repair(self):
+        changed = bytearray(self.data)
+        changed[-1] ^= 1
+        a = ImageOps.mirror(self.a).point(lambda v: 160+v*.32)
+        b = ImageOps.flip(sheet(changed[90:],2)).point(lambda v: 20+v*.46)
+        self.assertEqual(read_scans([compressed(b),compressed(a)],self.crc),(self.data,True))
+
     def test_rejects_bad_pairs_edited_punch_and_incomplete_registration(self):
         for a,b,crc in [(self.a,self.b,'1234ABCD'),(self.a,self.a,self.crc),
                         (self.a.crop((100,100,1782,1260)),self.b,self.crc)]:
             with self.assertRaises(ValueError):
                 recover([compressed(a),compressed(b)],crc)
         ImageDraw.Draw(self.a).ellipse((180,300,192,312),fill=0)
+        self.assertEqual(recover([compressed(self.a),compressed(self.b)],self.crc),self.data)
+        ImageDraw.Draw(self.a).ellipse((180,336,192,348),fill=0)
         with self.assertRaises(ValueError):
             recover([compressed(self.a),compressed(self.b)],self.crc)

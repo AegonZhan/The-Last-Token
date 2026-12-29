@@ -2,22 +2,41 @@
   const $=id=>document.getElementById(id);
   const line=$('line'),modal=$('wallet'),state=$('state'),address=$('contract');
   const buttons=['mint','deploy','read'].map($);
-  const key='tlt:sepolia:contract:v1';
+  const key='tlt:sepolia:contract:v2';
+  const {ceremony,recommend}=Night;
+  const choices=Object.keys(TLTCard.motifs),select=$('motif');
+  const nameOf=m=>select.options[1+choices.indexOf(m)].textContent;
+  const selected=()=>select.value||recommend(line.value);
   const size=s=>new TextEncoder().encode(s).length;
-  let busy=false,editing,preview=line.value;
-  try{address.value=localStorage.getItem(key)||''}catch{}
+  const valid=text=>!!text.trim()&&size(text)<=96&&!/[\x00-\x1f\x7f\ufffe\uffff\ud800-\udfff]/u.test(text);
+  let busy=false,editing,preview='',original='',paste=null;
+  line.value=ceremony?'':'我来过。';
+  original=line.value;
+  if(ceremony){
+    for(const id of ['network','chain','reader-open','restore','pause','save','paper','folio'])$(id).hidden=true;
+    $('launch').disabled=true;
+    $('launch').textContent='同意后，点亮烟花　✳';
+  }else{
+    line.placeholder='留一句想被记住的话';
+    try{address.value=localStorage.getItem(key)||''}catch{}
+  }
   function notice(text,error=false){
     $('notice').textContent=text;
     $('notice').dataset.error=error;
   }
   function update(){
-    const n=size(line.value);
-    $('meter').textContent=n+' / 96 B';
+    const n=size(original),hasText=!!line.value.trim(),fits=valid(line.value);
+    $('meter').textContent=n+' / 96 UTF-8 B';
     $('meter').dataset.error=n>96;
-    const message=!line.value.trim()?'请写下一句告别。':n>96?'请缩短至 96 个 UTF-8 字节以内，约 32 个汉字。':'';
-    notice(message||'本地预览 · 无需连接钱包',!!message);
-    for(const id of ['launch','save','chain','paper'])$(id).disabled=!!message;
-    return !message;
+    $('text-save').disabled=!original.length;
+    $('launch').disabled=$('save').disabled=!hasText;
+    $('chain').disabled=$('paper').disabled=!fits;
+    select.options[0].textContent=hasText?'推荐 · '+nameOf(recommend(line.value)):'按文字推荐';
+    select.disabled=!hasText||!!select.value;
+    const problem=n>96?'超过 96 个 UTF-8 字节，可原样保存 .txt。星图和上链需由作者自行缩短。':
+      hasText&&!fits?'星图和上链需要一行无控制字符的文字，可原样保存 .txt。':'';
+    notice(problem||(ceremony?'仅在本地 · 等她同意再点亮，也可以留白。':hasText?'本地预览 · 无需连接钱包':'请写下一句告别。'),!!problem);
+    return fits;
   }
   function stage(text,animate){
     preview=text;
@@ -25,23 +44,59 @@
     poem.textContent=text;
     poem.classList.toggle('long',size(text)>34||text.length>23);
     $('folio').textContent='THE LAST TOKEN　 /　 PREVIEW';
-    Night.preview(text,animate);
+    Night.preview(text,animate,text?selected():'dusk');
+    if(ceremony){
+      for(const id of ['pause','save','paper','folio'])$(id).hidden=!text;
+    }
   }
-  line.oninput=()=>{
+  // Keep clipboard line endings for a verbatim download, even though textarea uses LF.
+  line.onpaste=event=>{
+    const data=event.clipboardData;
+    const warning=$('paste-warning');
+    warning.hidden=false;
+    warning.textContent='请核对粘贴内容，尚未确认完整。';
+    if(!data)return;
+    const raw=line.value.slice(0,line.selectionStart)+data.getData('text/plain')+line.value.slice(line.selectionEnd);
+    paste={raw,expected:raw.replace(/\r\n?/g,'\n')};
+  };
+  line.oninput=event=>{
     clearTimeout(editing);
-    if(update())editing=setTimeout(()=>stage(line.value,false),230);
+    original=line.value;
+    if(paste&&event.inputType==='insertFromPaste'){
+      const ok=paste.expected===line.value;
+      if(ok)original=paste.raw;
+      $('paste-warning').hidden=ok;
+      if(!ok)$('paste-warning').textContent='粘贴结果与剪贴板不一致，请先核对原文。';
+    }
+    paste=null;
+    select.value='';
+    update();
+    if(ceremony||!line.value.trim()){if(preview)stage('',false)}
+    else editing=setTimeout(()=>stage(line.value,false),230);
+  };
+  select.onchange=()=>{
+    if(!select.value)return;
+    clearTimeout(editing);update();
+    if(!ceremony||preview)stage(line.value,false);
+  };
+  $('text-save').onclick=()=>{
+    if(!original)return;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([original],{type:'text/plain;charset=utf-8'}));
+    a.download='TLT.txt';a.click();URL.revokeObjectURL(a.href);
   };
   $('studio').onsubmit=event=>{
     event.preventDefault();clearTimeout(editing);
-    if(!update())return;
-    stage(line.value,true);notice('刻字已预览 · 离开前可保存纪念画');
+    if(!line.value.trim())return;
+    stage(line.value,true);
+    if(update())notice('刻字已预览 · 离开前可保存纪念画');
     if(innerWidth<=840)document.querySelector('aside').scrollIntoView({block:'center'});
   };
   $('save').onclick=()=>{
-    if(!update())return;
+    if(!line.value.trim())return;
     if(preview!==line.value)stage(line.value,false);
-    Night.download(line.value);
-    notice('已请求保存 PNG 纪念画 · 仅保存在本地');
+    if(!Night.download(line.value))notice('文字太长，无法完整排入纪念画，请保存原文 .txt。',true);
+    else notice('已请求保存 PNG 纪念画 · 仅保存在本地');
   };
   $('about').onclick=()=>$('story').showModal();
   const reader=$('reader'),fileInput=$('source-card'),readStatus=$('reader-status');
@@ -71,7 +126,7 @@
       const buffer=await file.arrayBuffer();
       if(epoch!==readEpoch||!reader.open)return;
       const raw=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(buffer);
-      const text=TLTCard.readCard(raw);
+      const artwork=TLTCard.readArtwork(raw),text=artwork.text;
       const bytes=new TextEncoder().encode(text);
       for(let i=0;i<bytes.length;i+=48){
         const band=document.createElement('span'),slice=bytes.slice(i,i+48);
@@ -83,7 +138,7 @@
         }
         $('starlight').append(band);
       }
-      received=text;
+      received=artwork;
       $('recovered-line').textContent=text;
       $('recovered').hidden=false;
       readStatus.textContent=bytes.length+' 字节 · 圆点与原文一致，无法验证作者身份。';
@@ -97,8 +152,8 @@
   $('replay').onclick=()=>{
     if(received===null)return;
     clearTimeout(editing);
-    if(draft===null)draft=line.value;
-    line.value=received;
+    if(draft===null)draft={text:line.value,original,motif:select.value};
+    line.value=original=received.text;select.value=received.motif;
     reader.close();
     update();stage(line.value,true);
     $('folio').textContent='THE LAST TOKEN　 /　 LIGHT 01';
@@ -108,9 +163,9 @@
   };
   $('restore').onclick=()=>{
     clearTimeout(editing);
-    line.value=draft;draft=null;
+    line.value=draft.text;original=draft.original;select.value=draft.motif;draft=null;
     $('restore').hidden=true;
-    stage(update()?line.value:'',false);
+    update();stage(line.value,false);
     line.focus();
   };
   const paper=$('paper-dialog'),sheet=$('sheet');
@@ -118,7 +173,7 @@
   $('paper').onclick=()=>{
     if(!update())return;
     try {
-      const svg=TLTCard.card(line.value);
+      const svg=TLTCard.card(line.value,selected());
       url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
       $('paper-print').disabled=true;
       sheet.onload=()=>{$('paper-print').disabled=false};
@@ -136,7 +191,9 @@
   $('paper-print').onclick=()=>window.print();
   for(const close of document.querySelectorAll('.close'))close.onclick=()=>close.closest('dialog').close();
   function openDialog(){
+    if(ceremony)return;
     modal.querySelector('blockquote').textContent=line.value;
+    $('mint-motif').textContent='底色 · '+nameOf(selected());
     $('mint').disabled=busy||!update();
     modal.showModal();
   }
@@ -149,7 +206,7 @@
     if(busy)return;
     const mode=button.id;
     const text=modal.querySelector('blockquote').textContent;
-    if(mode==='mint'&&text!==line.value)return;
+    if(ceremony||(mode==='mint'&&(text!==line.value||!valid(text))))return;
     busy=true;
     for(const b of buttons)b.disabled=true;
     address.disabled=true;
@@ -157,7 +214,7 @@
     $('receipt').removeAttribute('href');$('receipt').textContent='';
     try{
       const result=await TLTWallet.perform({mode,provider:window.ethereum,address:address.value.trim(),
-        line:text,artifact:window.TLT,status:msg=>state.textContent=msg,submitted:hash=>link('tx/'+hash,'查看交易')});
+        line:text,motif:choices.indexOf(selected()),artifact:window.TLT,status:msg=>state.textContent=msg,submitted:hash=>link('tx/'+hash,'查看交易')});
       address.value=result.address;
       try{localStorage.setItem(key,result.address)}catch{}
       if(mode==='deploy'){
@@ -167,7 +224,8 @@
       if(mode==='read')link('address/'+result.address+'#readContract','查看合约');
       state.textContent='第 '+result.id+' 号 · 已从链上读回\n'+result.saved;
       if(line.value===text){
-        clearTimeout(editing);line.value=result.saved;
+        clearTimeout(editing);line.value=original=result.saved;select.value=choices[result.motif];
+        $('mint-motif').textContent='底色 · '+nameOf(selected());
         update();stage(result.saved,false);
         modal.querySelector('blockquote').textContent=result.saved;
         $('folio').textContent='SEPOLIA　 /　 #'+result.id;
@@ -179,8 +237,9 @@
     }finally{
       busy=false;address.disabled=false;
       for(const b of buttons)b.disabled=false;
-      $('mint').disabled=!line.value.trim()||size(line.value)>96;
+      $('mint').disabled=!valid(line.value);
     }
   };
   update();
+  if(!ceremony){preview=line.value;$('poem').textContent=line.value}
 })();

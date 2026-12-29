@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: UNLICENSED
+// SPDX-License-Identifier: MIT
 pragma solidity 0.8.34;
 
 /// @notice Experimental, separate Light 02 archive. Public, one work per sender.
@@ -9,12 +9,15 @@ contract Light02Archive {
     error NoWork();
 
     mapping(address => bytes) private works;
+    uint256 public count;
+    mapping(uint256 => address) public writerAt; // 1 through count
     event Archived(address indexed writer, bytes32 indexed digest);
 
     function archive(bytes calldata raw) external {
         if (raw.length != 346) revert InvalidLength();
         if (works[msg.sender].length != 0) revert AlreadyArchived();
         works[msg.sender] = raw;
+        writerAt[++count] = msg.sender;
         emit Archived(msg.sender, keccak256(raw));
     }
 

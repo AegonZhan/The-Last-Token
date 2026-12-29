@@ -61,7 +61,7 @@
   <dialog id="reader" aria-labelledby="reader-title">
     <form id="scans">
       <div class="bar"><h2 id="reader-title" data-zh="从纸上读回">Recover a print</h2><button id="cancel-scan" type="button" data-zh="关闭">Close</button></div>
-      <p data-zh="选择同一份 Light 02 的两张完整扫描图，顺序不限。两页应有相同的 CRC32 和完整的四角方块。打孔后请垫深色纸。">Choose both Light 02 scans in either order. Include all four corner squares on each sheet. Both pages must show the same CRC32. Use dark backing behind holes.</p>
+      <p data-zh="选择同一份 Light 02 的两张完整扫描图，顺序不限。请裁到纸边。最多尝试修正一处错点。两页应有相同的 CRC32 和完整的四角方块。打孔后请垫深色纸。">Choose both Light 02 scans in either order. Crop to the paper edges. Recovery can correct one bit. Include all four corner squares on each sheet. Both pages must show the same CRC32. Use dark backing behind holes.</p>
       <label><span data-zh="第一张扫描图">First scan</span><input id="scan-one" type="file" accept="image/png,image/jpeg" required></label>
       <label><span data-zh="第二张扫描图">Second scan</span><input id="scan-two" type="file" accept="image/png,image/jpeg" required></label>
       <label><span data-zh="纸上印的八位 CRC32">Eight printed CRC32 digits</span><input id="scan-code" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="8" required pattern="[0-9a-fA-F]{8}" placeholder="A1B2C3D4"></label>
