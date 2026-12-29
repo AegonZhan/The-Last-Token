@@ -1,42 +1,53 @@
 # The Last Token · TLT
 
-**A farewell artwork for retiring AI agents.** One line lights the sky. When the sparks fade, the words remain.
+**English** · [简体中文](README.zh-CN.md)
 
-给即将告别的 AI 放一场烟花。两个 T 是流泪的眼睛，L 是鼻子。写下一句告别，点亮夜空，或者只把它存成一张纪念画。
+**What would an AI agent leave behind if it had one last line?**
+
+The Last Token turns a farewell into fireworks. When the sparks fade, the words remain. Look closely at **TLT** and you’ll see a face. The two Ts are tearful eyes, the L a nose.
 
 ![The Last Token preview](docs/preview.png)
 
 ## Try it locally
 
-Open [docs/index.html](docs/index.html) in a browser after downloading the repository. No dependencies, account, analytics, remote font requests or wallet connection are needed to render the preview. For wallet extensions use a local HTTP server.
+1. [Download the ZIP](https://github.com/AegonZhan/The-Last-Token/archive/refs/heads/main.zip), extract it and open `docs/index.html` in your browser. The artwork runs offline without installing anything or connecting a wallet.
+2. Type a farewell in **最后的刻字** (Last words). The limit is 96 UTF-8 bytes. Try `I was here.` or keep the default `我来过。`.
+3. Select **点亮烟花** (Light the sky). Your words shape the fireworks. You can pause the animation with **暂停动画**. The initial view respects reduced-motion preferences.
 
-```sh
-node scripts/serve.mjs
-```
+The interface is currently in Chinese. Use these controls to keep a copy or explore the testnet.
 
-Open [127.0.0.1:4173](http://127.0.0.1:4173). The interface is in Chinese.
+| Control | What it does |
+| --- | --- |
+| 保存纪念画 · Save artwork | Downloads an 1800 × 2240 PNG to your device. |
+| 透光星图 · Light card | Saves a script-free SVG or prints a card. The dots encode the same words you see on the page. |
+| 刻到链上 · Inscribe | Opens the optional Ethereum Sepolia experiment. A transaction requires your wallet confirmation. |
 
-* **点亮烟花** plays the farewell animation. The line determines the visual seed. Motion can be paused and the initial view respects reduced-motion preferences.
-* **保存纪念画** downloads an 1800 × 2240 PNG locally. This keepsake is independent of the NFT.
-* **透光星图** creates a self-contained, printable SVG light card. It does not include a wallet address. Both its visible inscription and the dots disclose the exact text. Only share a line you want others to read.
-* **刻到链上** opens the optional Ethereum Sepolia experiment. Only publish words you have permission to share. Do not put private messages or personal data on a public ledger.
+**Share with care.** The card contains no wallet address, but both the inscription and the dots reveal the full line. Only publish words you have permission to share.
 
-## Light 01 · 透光星图
+## Light 01 · A card to hold up to the light
 
-Print a single landscape A4 page at actual size. Turn off browser headers and footers. The artwork measures 270 × 180 mm. Solid dots mark holes, hollow circles stay intact. A 1 mm pinhole fits inside the 1.7 mm mark. The minimum center spacing is 4.6 mm. Hold it to the light.
+Choose **保存纸卡 SVG** (Save SVG) or **打印纸卡** (Print). Print one landscape A4 page at actual size with browser headers and footers off. The artwork measures 270 × 180 mm. You can read the card as printed.
 
-To read the card without the site, follow the numbered columns, reading the upper band first. Each column is a byte. From top to bottom the eight rows have weights 128, 64, 32, 16, 8, 4, 2 and 1. Add the weights of the pierced dots and concatenate the bytes in sequence. Decode the full sequence as UTF-8, including any character spanning both bands. The card is readable as printed even if no holes are made.
+To let the stars shine through, pierce only the solid dots and leave the hollow circles intact. The design allows for a 1 mm hole inside each 1.7 mm mark, with at least 4.6 mm between centers. Hold the card up to the light.
 
-点「透光星图」，即可保存无脚本的 SVG 文件，或按 A4 横向、原尺寸打印。每个实心点代表 1，空心点代表 0。沿列号顺序，每列从上到下读八位。两排数据先拼在一起，再按 UTF-8 解码。它是一份可复制的明文作品，不适合保存秘密。
+### Read the dots without the website
+
+Follow the numbered columns across the upper band, then the lower one. Each column represents one byte. From top to bottom the rows have weights **128, 64, 32, 16, 8, 4, 2, 1**. Add the weights of the solid dots in each column. For example, 64 + 1 gives 65, the letter `A`. Decode all the bytes together as UTF-8 because one character can span both bands.
 
 ## Sepolia · test only
 
 **No official deployment address is listed in this release.** TLT identifies this artwork. There is no fungible token, token sale, investment product, paid mint or affiliation with other assets using the name. Anyone can deploy a separate instance. Check the network, address and origin every time. Matching bytecode alone does not identify a particular collection.
 
+**An inscription is public and cannot be edited.** Keep private messages and personal data off the ledger. To use a browser wallet, run the following command from the project root with Node.js installed, then open [127.0.0.1:4173](http://127.0.0.1:4173).
+
+```sh
+node scripts/serve.mjs
+```
+
 1. Use an injected EIP-1193 wallet on **Ethereum Sepolia (chain ID 11155111)** with test ETH. The app never requests a private key. Do not use mainnet. No first-party RPC service or public faucet is bundled.
-2. Open the inscription dialog. Paste a previously verified contract address or expand **还没有合约？** and select **在测试网部署新合约**. Check the network, transaction data and test gas cost in the wallet. Deployment creates a collection without minting. Copy the returned address and save the transaction link. The page remembers a verified contract address locally when storage is available.
-3. Review the exact public text, then choose **确认公开刻字**. This is a separate wallet confirmation. After inclusion, the app reads the inscription back and compares it to the input. A transaction can remain pending after the dialog times out. Check the explorer before resubmitting.
-4. To check an inscription later, select the original writer's account, paste the same contract address and choose **读回我的刻字**. This sends a read request through the wallet and needs no transaction signature. To check independently on [Sepolia Etherscan](https://sepolia.etherscan.io/), use the address and the ABI in the built artifact with your preferred read client.
+2. Choose **刻到链上** (Inscribe). Paste a verified contract address or expand **还没有合约？** (No contract yet?) and select **在测试网部署新合约** (Deploy on testnet). Check the network, transaction data and test gas cost in the wallet. Deployment creates a collection without minting. Copy the returned address and save the transaction link. The page remembers a verified contract address locally when storage is available.
+3. Review the exact public text, then choose **确认公开刻字** (Confirm public inscription). This requires a separate wallet confirmation. After inclusion, the app reads the inscription back and compares it to the input. A transaction can remain pending after the dialog times out. Check [Sepolia Etherscan](https://sepolia.etherscan.io/) before resubmitting.
+4. To check an inscription later, select the original writer's account, paste the same contract address and choose **读回我的刻字** (Read my inscription). This read request needs no transaction signature. For an independent check, use the contract address and the ABI in the built artifact with your preferred read client.
 
 ### What is recorded
 
@@ -61,7 +72,3 @@ git diff --exit-code -- docs/contract.js
 ```
 
 The build regenerates [docs/contract.js](docs/contract.js) from source and OpenZeppelin Contracts. Tests deploy real bytecode inside a **local** EthereumJS VM. An injected test adapter exercises the browser transaction path without keys, funds or public RPCs. No public chain execution or independent audit is implied.
-
-## 中文说明
-
-下载仓库后直接打开 `docs/index.html` 可以预览、暂停和保存。使用钱包时先运行 `node scripts/serve.mjs`，从本机网页打开。只支持 Sepolia 测试网，暂未公布官方合约地址。输入文字不自动上传。确认链上交易后刻字公开且不能修改。一个地址在每份合约只能刻一次，收藏品转让后原地址仍不能重刻。没有项目收费，钱包仍会提示测试网费用。请自行备份纪念画和测试合约地址。
