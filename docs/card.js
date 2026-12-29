@@ -114,5 +114,34 @@
     return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="270mm" height="180mm" viewBox="0 0 2700 1800" font-family="Consolas, Microsoft YaHei, monospace">'+
       '<title>TLT · 透光星图</title><desc>'+escape(text)+'</desc>'+body+'</svg>';
   }
-  globalThis.TLTCard={card};
+  // Never mount or render an imported SVG. Read the dots as text, then
+  // require the whole export to match a fresh drawing of those bytes.
+  const maxFileBytes=128*1024;
+  function readCard(source){
+    const invalid=()=>{throw Error('无法核对星图。请选用未经修改的 Light 01 原始 SVG。')};
+    if(typeof source!=='string'||source.length>maxFileBytes||enc.encode(source).length>maxFileBytes)invalid();
+    const input=source.replace(/\r\n/g,'\n');
+    const bands=input.split('<g data-strip="');
+    if(bands.length!==2&&bands.length!==3)invalid();
+    const bytes=[];
+    for(let i=1;i<bands.length;i++){
+      const end=bands[i].indexOf('</g>');
+      if(end<0||!bands[i].startsWith(i+'" '))invalid();
+      const grid=bands[i].slice(0,end);
+      let count=0,byte=0;
+      for(const dot of grid.matchAll(/<circle cx="\d+" cy="\d+" r="(?:8\.5|7)" fill="(#192f42|none)" /g)){
+        if(++count>384)invalid();
+        byte=(byte<<1)|Number(dot[1]===ink);
+        if(count%8===0){bytes.push(byte);byte=0}
+      }
+      if(!count||count%8||(i===1&&bands.length===3&&count!==384))invalid();
+    }
+    let text;
+    try{
+      text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(bytes));
+      if(card(text)!==input)invalid();
+    }catch{invalid()}
+    return text;
+  }
+  globalThis.TLTCard={card,readCard,maxFileBytes};
 })();
