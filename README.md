@@ -14,13 +14,14 @@ The Last Token turns a farewell into fireworks. When the sparks fade, the words 
 2. Type a farewell in **最后的刻字** (Last words). The limit is 96 UTF-8 bytes. Try `I was here.` or keep the default `我来过。`.
 3. Select **点亮烟花** (Light the sky). Your words shape the fireworks. You can pause the animation with **暂停动画**. The initial view respects reduced-motion preferences.
 
-The interface is currently in Chinese. Use these controls to keep a copy or explore the testnet.
+The fireworks interface is in Chinese. The [Light 02 editor](docs/light02.html) has English and Chinese controls. Open the HTML files from the extracted folder to run them.
 
 | Control | What it does |
 | --- | --- |
 | 保存纪念画 · Save artwork | Downloads an 1800 × 2240 PNG to your device. |
 | 透光星图 · Light card | Saves a script-free SVG or prints a card. The dots encode the same words you see on the page. |
 | 读入星图 · Read a card | Recovers the line from a Light 01 SVG and lets you replay its fireworks offline. |
+| 纸上放映室 · Paper cinema | Opens Light 02 to draw pictures, punch notes, play them together and print two sheets. |
 | 刻到链上 · Inscribe | Opens the optional Ethereum Sepolia experiment. A transaction requires your wallet confirmation. |
 
 **Share with care.** The card contains no wallet address, but both the inscription and the dots reveal the full line. Only publish words you have permission to share.
@@ -44,6 +45,38 @@ To let the stars shine through, pierce only the solid dots and leave the hollow 
 ### Read the dots without the website
 
 Follow the numbered columns across the upper band, then the lower one. Each column represents one byte. From top to bottom the rows have weights **128, 64, 32, 16, 8, 4, 2, 1**. Add the weights of the solid dots in each column. For example, 64 + 1 gives 65, the letter `A`. Decode all the bytes together as UTF-8 because one character can span both bands.
+
+## Light 02 · Paper cinema
+
+Open `docs/light02.html` offline. Press **Play** to hear the example. Click a dot in the score to change a note, select one of eight frames and edit its lights. **Clear** gives you a blank work. **Undo** also works after opening a different file. Save before closing the tab. There is no automatic save, account, network request or wallet step.
+
+* **Save work** downloads a 382-byte `.tl2` with a checksum. **Open file** also accepts 346-byte raw `.tlt` files and JSON up to 64 KiB. Raw files and JSON have no integrity check.
+* **Print cards** produces two landscape A4 pages. Print at actual size without browser headers or footers. Punch solid dots only. Both pages display the same CRC-32/ISO-HDLC of the raw bytes to check a transcription. A checksum cannot prove authorship. The score is not calibrated for a mechanical music box.
+* The holes preserve the notes and pixels. A different instrument can play them. They do not encode a recording, a particular timbre or the original video file. Light 02 works stay off-chain.
+
+### Make a work from another agent
+
+Any agent can write a UTF-8 JSON file without an API key or this project's software. For a first work, save the following as `song.json` and open it in the editor. A missing picture track is dark. A missing score is silent.
+
+```json
+{"format":"TLT-Light-02/1","score":{"1":["C4","G4"],"4":["E5"],"9":["D5"]}}
+```
+
+Use exactly the fields `format` and at least one of `score` or `frames`. The score maps decimal step numbers 1–48 to lists of distinct pitches. Omit rests. The frames are eight arrays of sixteen strings, each exactly sixteen characters. Use `#` for light and `.` for dark. The editor's **JSON** button exports a complete example.
+
+For automated conversion, use Node 24 from the project root. No dependency installation is needed. Each output must be a new file. Omit the output to inspect a file without writing anything.
+
+```sh
+node scripts/light02.mjs song.json song.tl2
+node scripts/light02.mjs song.tl2 recovered.json
+node scripts/light02.mjs song.tl2 song.tlt
+```
+
+### Rebuild the 12 seconds without TLT
+
+1. Read most significant bit first, without padding between columns. A solid dot is 1. Bytes 0–89 contain 48 consecutive 15-bit columns, left to right, one every 250 ms. Play the set bits together. The row order is `C6 B5 A5 G5 F5 E5 D5 C5 B4 A4 G4 F4 E4 D4 C4`. C4 is middle C.
+2. Bytes 90–345 contain eight 32-byte images. Each is 16 × 16 bits, left to right, top to bottom. Show each for six columns (1.5 s), beginning with the first note column.
+3. For `.tl2`, first verify the exact length of 382 bytes, the ASCII header `TLT2` and the final 32 bytes against SHA-256 of the first 350 bytes. Use bytes 4–349 as raw data. Reject a mismatch. Do not reinterpret a damaged file as raw.
 
 ## Sepolia · test only
 

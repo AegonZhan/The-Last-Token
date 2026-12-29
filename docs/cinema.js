@@ -1,0 +1,265 @@
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const {bit,toggle,pitches,encode,decode,open,seal,format}=Light02;
+  const frameButtons=[],history=[],grid=$('picture'),staff=$('score');
+  let zh=navigator.language.toLowerCase().startsWith('zh'),sound=true,step=0;
+  let playing=false,audio,bus,started,timer,loadId=0;
+  const say=(en,cn)=>zh?cn:en;
+  const cursor=new Map([[grid,[0,0]],[staff,[0,0]]]);
+  const gold='#ffcb86',faint='#394963',white='#fff1d4',blue='#a4ceef';
+  const now=()=>audio?audio.currentTime:performance.now()/1000;
+  function message(en,cn,error=false){
+    $('status').dataset.error=error;
+    $('status').textContent=say(en,cn);
+  }
+  function example(){
+    // An original 48-step punch score. Eight drawings grow from the same centre.
+    const a=encode({format,score:{1:['D4','A5'],4:['E5'],6:['C6'],7:['G4'],9:['B5'],
+      11:['D5'],13:['F4','A5'],15:['C5'],18:['F5'],20:['G5'],21:['A4'],24:['E5'],
+      25:['C4','B5'],28:['G5'],29:['D5'],31:['F4','C6'],34:['A5'],36:['C5'],
+      37:['E4','G5'],39:['D5'],42:['A4'],43:['D4','F5'],46:['A5']}});
+    for(let n=0;n<8;n++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+      const u=x-7.5,v=y-7.5,r=Math.hypot(u,v);
+      const ring=4.6+2.45*Math.cos(4*Math.atan2(v,u)+n*Math.PI/4);
+      if(Math.abs(r-ring)<.65||r<1.1||Math.abs(u)===7.5&&Math.abs(v)===7.5)
+        toggle(a,720+256*n+16*y+x);
+    }
+    return a;
+  }
+  let raw=example();
+  const frame=()=>Math.floor(step/6);
+  for(let n=0;n<8;n++){
+    const b=document.createElement('button');
+    b.textContent=n+1;
+    b.onclick=()=>{halt();step=n*6;render();follow()};
+    frameButtons.push(b);$('frames').append(b);
+  }
+  function labels(){
+    document.documentElement.lang=zh?'zh-CN':'en';
+    for(const el of document.querySelectorAll('[data-zh]')){
+      el.dataset.en??=el.textContent;
+      el.textContent=say(el.dataset.en,el.dataset.zh);
+    }
+    $('language').textContent=say('简体中文','English');
+    $('language').lang=zh?'en':'zh-CN';
+    $('sound').textContent=sound?say('Sound on','声音开'):say('Muted','静音');
+    $('sound').setAttribute('aria-pressed',sound);
+    $('play').textContent=playing?say('Ⅱ  Pause','Ⅱ 暂停'):say('▶  Play','▶ 播放');
+    $('undo').disabled=!history.length;
+  }
+  function circle(g,x,y,r,fill){
+    g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+  }
+  function focusCell(el,g,x,y,w,h){
+    if(!el.matches(':focus-visible'))return;
+    const [cx,cy]=cursor.get(el);
+    g.strokeStyle=white;g.lineWidth=3;
+    g.strokeRect(x+cx*w+1,y+cy*h+1,w-2,h-2);
+  }
+  function render(){
+    const n=frame(),a=grid.getContext('2d'),b=staff.getContext('2d');
+    a.clearRect(0,0,640,640);
+    for(let i=0;i<256;i++){
+      const x=20+40*(i%16),y=20+40*Math.floor(i/16),lit=bit(raw,720+256*n+i);
+      if(lit)circle(a,x,y,18,'#ffb05422');
+      circle(a,x,y,lit?11:4.5,lit?gold:faint);
+    }
+    focusCell(grid,a,0,0,40,40);
+    b.clearRect(0,0,1800,780);
+    b.fillStyle='#223249';b.fillRect(72+n*216,0,216,720);
+    b.fillStyle='#9b683650';b.fillRect(72+step*36,0,36,720);
+    b.font='26px Consolas,monospace';b.textAlign='center';
+    for(let x=0;x<48;x++){
+      if(x%6===0){
+        b.fillStyle=n===x/6?gold:blue;
+        b.fillText('0'+(1+x/6),180+x*36,765);
+      }
+      for(let y=0;y<15;y++){
+        if(x===0){b.fillStyle=blue;b.fillText(pitches[y],32,y*48+33)}
+        const on=bit(raw,15*x+y);
+        circle(b,90+x*36,24+y*48,on?12:5,on?(step===x?white:gold):x===step?blue:faint);
+      }
+    }
+    focusCell(staff,b,72,0,36,48);
+    for(const [i,btn] of frameButtons.entries())btn.setAttribute('aria-pressed',n===i);
+    $('frame-num').textContent='0'+(n+1)+' / 08';
+    $('position').textContent=String(step+1).padStart(2,'0')+' / 48   ·   '+(step/4).toFixed(2)+' s';
+    for(const el of [grid,staff]){
+      const [x,y]=cursor.get(el);
+      el.setAttribute('aria-label',el===grid?say('Picture','画面')+' '+(x+1)+', '+(y+1):
+        say('Step ','第 ')+(x+1)+' · '+pitches[y]);
+    }
+  }
+  function follow(){
+    const view=staff.closest('.score-window');
+    const px=(90+step*36)*staff.clientWidth/1800;
+    if(px<view.scrollLeft+26||px>view.scrollLeft+view.clientWidth-22)
+      view.scrollLeft=px-view.clientWidth*.35;
+  }
+  function halt(){
+    playing=false;cancelAnimationFrame(timer);
+    if(bus){bus.disconnect();bus=null}
+    labels();
+  }
+  function remember(){
+    loadId++;
+    history.push({raw:raw.slice(),step});
+    if(history.length>96)history.shift();
+    $('undo').disabled=false;
+  }
+  function replace(next){
+    halt();remember();raw=next;step=0;render();follow();
+  }
+  function changed(){message('Edited locally. Save a copy before leaving.','已在本机编辑，离开前请保存副本。')}
+  function punch(el,x,y){
+    halt();remember();
+    cursor.set(el,[x,y]);
+    if(el===staff){step=x;toggle(raw,x*15+y)}
+    else toggle(raw,720+frame()*256+y*16+x);
+    render();changed();
+  }
+  for(const el of [grid,staff]){
+    const pic=el===grid;
+    el.onfocus=el.onblur=render;
+    el.onclick=e=>{
+      const box=el.getBoundingClientRect();
+      const x=Math.floor(((e.clientX-box.left)*el.width/box.width-(pic?0:72))/(pic?40:36));
+      const y=Math.floor((e.clientY-box.top)*el.height/box.height/(pic?40:48));
+      if(x>=0&&x<(pic?16:48)&&y>=0&&y<(pic?16:15))punch(el,x,y);
+    };
+    el.onkeydown=e=>{
+      const c=cursor.get(el);
+      if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)punch(el,...c);return}
+      const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(!delta)return;
+      e.preventDefault();halt();
+      c[0]=Math.min(pic?15:47,Math.max(0,c[0]+delta[0]));
+      c[1]=Math.min(pic?15:14,Math.max(0,c[1]+delta[1]));
+      if(!pic){step=c[0];follow()}
+      render();
+    };
+  }
+  function schedule(){
+    bus=audio.createGain();bus.gain.value=sound?1:0;bus.connect(audio.destination);
+    const tones=[24,23,21,19,17,16,14,12,11,9,7,5,4,2,0];
+    for(let x=step;x<48;x++){
+      const hits=tones.filter((_,y)=>bit(raw,x*15+y));
+      for(const semitones of hits){
+        const at=started+x*.25,osc=audio.createOscillator(),gain=audio.createGain();
+        osc.frequency.value=261.625565*2**(semitones/12);
+        gain.gain.setValueAtTime(0,at);
+        gain.gain.linearRampToValueAtTime(.16/hits.length,at+.006);
+        gain.gain.exponentialRampToValueAtTime(.0001,at+1.3);
+        osc.connect(gain);gain.connect(bus);osc.start(at);osc.stop(at+1.31);
+      }
+    }
+  }
+  async function play(){
+    if(playing){halt();return}
+    try{
+      if(!audio&&window.AudioContext)audio=new AudioContext();
+      if(audio&&audio.state!=='running')await audio.resume();
+    }catch{audio=null}
+    if(playing||document.hidden)return;
+    if(!audio)message('Audio unavailable. Playing pictures only.','无法启用声音，仅播放画面。',true);
+    playing=true;labels();started=now()-step*.25+.05;
+    if(audio)schedule();
+    function tick(){
+      const current=Math.floor((now()-started)*4);
+      if(current>=48){halt();step=0;render();follow();return}
+      if(current>=0&&current!==step){step=current;render();follow()}
+      timer=requestAnimationFrame(tick);
+    }
+    timer=requestAnimationFrame(tick);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});
+  $('play').onclick=play;
+  $('stop').onclick=()=>{halt();step=0;render();follow()};
+  $('sound').onclick=()=>{sound=!sound;if(bus)bus.gain.value=sound?1:0;labels()};
+  $('undo').onclick=()=>{
+    if(!history.length)return;
+    loadId++;const state=history.pop();halt();raw=state.raw;step=state.step;render();follow();changed();
+  };
+  $('example').onclick=()=>{replace(example());changed()};
+  $('blank').onclick=()=>{replace(new Uint8Array(346));changed()};
+  $('language').onclick=()=>{zh=!zh;labels();render();hint()};
+  $('load').onclick=()=>{halt();$('file').click()};
+  $('file').onchange=async()=>{
+    const f=$('file').files[0];$('file').value='';
+    if(!f)return;
+    const id=++loadId,ext=f.name.split('.').pop().toLowerCase();
+    try{
+      if(f.size>65536)throw Error();
+      const next=await open(new Uint8Array(await f.arrayBuffer()),ext);
+      if(loadId!==id)return;
+      replace(next);
+      if(ext==='tl2')message('Checksum verified. Authorship unknown.','校验通过，作者身份未知。');
+      else message('Loaded without a checksum. Check the dots.','已读入无校验数据，请核对孔位。');
+    }catch{
+      if(loadId===id)message('Invalid or damaged file. Your work is unchanged.','文件损坏或格式不支持，当前作品保持不变。',true);
+    }
+  };
+  async function save(ext){
+    try{
+      const copy=raw.slice();
+      const body=ext==='tl2'?await seal(copy):ext==='json'?JSON.stringify(decode(copy),null,2):copy;
+      const link=document.createElement('a');
+      link.download='Light-02.'+ext;
+      link.href=URL.createObjectURL(new Blob([body],{type:'application/octet-stream'}));
+      link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      message('Download requested · '+link.download,'已请求下载 · '+link.download);
+    }catch{message('Try JSON or raw export.','请尝试导出 JSON 或原件。',true)}
+  }
+  $('export').onclick=()=>save('tl2');
+  $('json').onclick=()=>save('json');
+  $('raw').onclick=()=>save('tlt');
+  // Millimetres. Only fixed labels and derived numeric values enter this SVG.
+  function printSheets(){
+    const ink='#142e41',rust='#9e4329';
+    let crc=-1;
+    for(const byte of raw){
+      crc^=byte;
+      for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+    }
+    const checksum=((~crc)>>>0).toString(16).padStart(8,'0').toUpperCase();
+    const text=(x,y,s,size=3,color=ink,anchor='start')=>
+      '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" fill="'+color+'">'+s+'</text>';
+    const dot=(x,y,i)=>'<circle cx="'+x+'" cy="'+y+'" '+
+      (bit(raw,i)?'r=".96" fill="'+ink+'"':'r=".54" fill="none" stroke="#929fa5" stroke-width=".14"')+'/>';
+    function sheet(n,body){
+      let reg='';
+      for(const x of [8,289])for(const y of [8,201])
+        reg+='<rect x="'+(x-1.5)+'" y="'+(y-1.5)+'" width="3" height="3" fill="'+ink+'"/>';
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="209mm" viewBox="0 0 297 209" font-family="Consolas,monospace">'+reg+
+        text(15,15,'THE LAST TOKEN    /    LIGHT 02    /    V1',3.5,rust)+
+        text(282,15,'CRC32  '+checksum+'    /    0'+n+' OF 02',3.5,ink,'end')+
+        '<path d="M15 20H282 M15 189H282 M255 197H275 M255 196V198 M275 196V198" fill="none" stroke="#657580" stroke-width=".2"/>'+
+        body+text(15,198,say('Punch solid dots only. Print at 100%. Not a mechanical strip.','原尺寸打印，只打实心点。未经机械八音盒校准。'))+
+        text(265,195,'20 mm',2.5,ink,'middle')+'</svg>';
+    }
+    let score=text(15,31,say('01   /   Paper score','01   /   透光乐谱'),6);
+    let film=text(15,31,say('02   /   Picture sequence','02   /   点阵映片'),6);
+    for(let n=0;n<8;n++){
+      const x=23.25+68*(n%4),y=47+76*Math.floor(n/4);
+      score+=text(43.5+30*n,40,'0'+(n+1),3,rust,'middle');
+      film+=text(x,y-6,'0'+(n+1)+'   /   '+(n*1.5).toFixed(1)+' s',3,rust);
+      for(let j=0;j<256;j++)film+=dot(x+3.1*(j%16),y+3.1*Math.floor(j/16),720+n*256+j);
+    }
+    for(let y=0;y<15;y++){
+      score+=text(24,52+y*6,pitches[y],3.2,ink,'end')+text(273,52+y*6,pitches[y],3.2);
+      for(let x=0;x<48;x++)score+=dot(31+x*5,51+y*6,15*x+y);
+    }
+    for(let x=0;x<48;x++)score+=text(31+x*5,145,String(x+1).padStart(2,'0'),2.3,x%6?ink:rust,'middle');
+    score+=text(15,161,say('Read left to right. Play all holes in a column together. One column = 250 ms.','从左往右，同列孔同时奏响。每列 250 毫秒，每六列换一帧。'),3.6)+
+      text(15,172,say('48 columns x 15 notes, C6 down to C4. Each group of 6 columns advances one frame.','共 48 列，每列从上到下为 15 个自然音，从 C6 到 C4。'),3.6)+
+      text(15,182,'90 B    /    48 x 15    /    MSB FIRST    /    CRC-32 (ISO-HDLC) OVER BOTH PAGES');
+    film+=text(15,182,say('8 frames x 1.5 s. Read each 16 x 16 frame in rows from the top left. Solid = 1. MSB first.','按编号每帧播放 1.5 秒。从左上角起逐行读 16 × 16 个点。实心为 1，高位在前。'));
+    $('sheets').innerHTML=sheet(1,score)+sheet(2,film);
+  }
+  window.addEventListener('beforeprint',()=>{halt();printSheets()});
+  window.addEventListener('afterprint',()=>$('sheets').replaceChildren());
+  $('print').onclick=()=>window.print();
+  function hint(){message('Offline · Open .tl2, .tlt or JSON. No auto-save.','离线 · 支持 .tl2、.tlt 和 JSON，不自动保存。')}
+  labels();render();hint();
+})();

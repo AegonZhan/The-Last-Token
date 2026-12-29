@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Light 02 · The Last Token</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="light02.css">
+<body>
+<header>
+  <a href="index.html"><img src="mark.svg" width="48" height="38" alt="TLT">THE LAST TOKEN</a>
+  <div class="tools">
+    <button id="language" lang="zh-CN">简体中文</button>
+    <button id="load" data-zh="打开作品">Open file</button>
+    <input type="file" id="file" hidden accept=".tl2,.tlt,.json">
+    <button id="export" class="primary" data-zh="保存作品 ↓">Save work ↓</button>
+  </div>
+</header>
+<main>
+  <div class="intro">
+    <div><small>LIGHT 02　/　12 SEC　/　346 B</small>
+    <h1 data-zh="纸上放映室">Paper cinema</h1></div>
+    <p data-zh="点亮一个孔，留下一颗星或一个音。每六列乐谱，画面向前走一帧。">Punch a light or a note. Every six columns of the score, the picture moves on.</p>
+  </div>
+  <section class="studio">
+    <article>
+      <div class="bar"><h2 data-zh="01　画面">01　Picture</h2><small id="frame-num"></small></div>
+      <div class="screen"><canvas id="picture" width="640" height="640" tabindex="0" aria-label="Picture" data-label="画面"></canvas></div>
+      <div id="frames"></div>
+    </article>
+    <article>
+      <div class="bar"><h2 data-zh="02　乐谱">02　Score</h2><small id="position"></small></div>
+      <div class="score-window">
+        <div class="score-surface">
+          <canvas id="score" width="1800" height="780" tabindex="0" aria-label="Score" data-label="乐谱"></canvas>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="play" class="primary"></button>
+        <button id="stop" data-zh="回到开头">Rewind</button>
+        <button id="sound" aria-pressed="true"></button>
+        <button id="undo" data-zh="撤销" disabled>Undo</button>
+      </div>
+    </article>
+  </section>
+  <div class="lower">
+    <output id="status" aria-live="polite"></output>
+    <div class="tools">
+      <button id="example" data-zh="示例">Example</button>
+      <button id="blank" data-zh="清空">Clear</button>
+      <button id="json" data-zh="导出 JSON">JSON ↓</button>
+      <button id="raw" data-zh="原件 .tlt">Raw .tlt ↓</button>
+      <button id="print" data-zh="打印孔谱">Print cards</button>
+    </div>
+  </div>
+  <details>
+    <summary data-zh="读法、键盘操作与保存">Reading, keyboard controls and storage</summary>
+    <p data-zh="点圆点切换明暗。键盘聚焦画布后用方向键移动，空格键打孔。窄屏左右滑动看全谱。上排是高音，同列的音一起响。每列 0.25 秒，每帧 1.5 秒。">Click a dot to toggle it. Focus either grid, move with arrow keys and punch with Space. Scroll sideways on narrow screens. High notes are at the top. Notes in a column sound together. Each column lasts 0.25 s and each frame lasts 1.5 s.</p>
+    <p data-zh="保存作品会下载带校验的 .tl2。校验只能发现损坏，不能确认作者。原始 .tlt 和 JSON 无校验。所有文件只在本机处理，离开前请保存。打印时选 A4 横向、原尺寸、关闭页眉页脚，仅打实心点。本图未经机械八音盒校准。">Save work downloads a checked .tl2 file. Its checksum detects damage and cannot identify the author. Raw .tlt and JSON files have no checksum. Everything runs locally. Save before leaving. Print at actual size on landscape A4 without headers or footers. Pierce only solid dots. These sheets are not calibrated for a mechanical music box.</p>
+    <p data-zh="格式 v1 · 每字节先读最高位。前 90 字节为 48 列，每列从上到下 15 个自然音，从 C6 到 C4。后 256 字节为 8 帧，每帧 16 × 16，逐行从左到右。实心为 1。">Format v1 · Read each byte most significant bit first. The first 90 bytes hold 48 columns of 15 natural notes from C6 down to C4. The last 256 bytes hold eight 16 × 16 frames in row order, left to right. A filled dot is 1.</p>
+  </details>
+  <noscript>Enable JavaScript to edit or play a local work.</noscript>
+</main>
+<div id="sheets" aria-hidden="true"></div>
+<script src="light02.js"></script><script src="cinema.js"></script>
+</body></html>
