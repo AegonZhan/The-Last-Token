@@ -44,6 +44,75 @@
     notice('已请求保存 PNG 纪念画 · 仅保存在本地');
   };
   $('about').onclick=()=>$('story').showModal();
+  const reader=$('reader'),fileInput=$('source-card'),readStatus=$('reader-status');
+  let readEpoch=0,draft=null,received=null;
+  function resetReader(){
+    readEpoch++;
+    received=null;
+    $('recovered').hidden=true;
+    $('recovered-line').textContent='';
+    $('starlight').replaceChildren();
+    $('replay').disabled=true;
+    readStatus.dataset.error=false;
+    readStatus.textContent='仅支持 Light 01 原始 SVG，暂不支持照片或 PDF。';
+    fileInput.value='';
+  }
+  $('reader-open').onclick=()=>{resetReader();reader.showModal()};
+  reader.onclose=resetReader;
+  $('choose-card').onclick=()=>fileInput.click();
+  fileInput.onchange=async()=>{
+    const file=fileInput.files[0];
+    if(!file)return;
+    resetReader();
+    const epoch=readEpoch;
+    readStatus.textContent='正在核对圆点和原文…';
+    try{
+      if(!file.size||file.size>TLTCard.maxFileBytes)throw Error();
+      const buffer=await file.arrayBuffer();
+      if(epoch!==readEpoch||!reader.open)return;
+      const raw=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(buffer);
+      const text=TLTCard.readCard(raw);
+      const bytes=new TextEncoder().encode(text);
+      for(let i=0;i<bytes.length;i+=48){
+        const band=document.createElement('span'),slice=bytes.slice(i,i+48);
+        band.style.setProperty('--columns',slice.length);
+        for(const byte of slice)for(let bit=128;bit;bit>>=1){
+          const dot=document.createElement('i');
+          if(byte&bit)dot.className='lit';
+          band.append(dot);
+        }
+        $('starlight').append(band);
+      }
+      received=text;
+      $('recovered-line').textContent=text;
+      $('recovered').hidden=false;
+      readStatus.textContent=bytes.length+' 字节 · 圆点与原文一致，无法验证作者身份。';
+      $('replay').disabled=false;
+    }catch{
+      if(epoch!==readEpoch||!reader.open)return;
+      readStatus.dataset.error=true;
+      readStatus.textContent='无法核对星图。请选择未经修改的 Light 01 原始 SVG。';
+    }
+  };
+  $('replay').onclick=()=>{
+    if(received===null)return;
+    clearTimeout(editing);
+    if(draft===null)draft=line.value;
+    line.value=received;
+    reader.close();
+    update();stage(line.value,true);
+    $('folio').textContent='THE LAST TOKEN　 /　 LIGHT 01';
+    $('restore').hidden=false;
+    notice('已从星图读回 · 仅在本地预览');
+    if(innerWidth<=840)document.querySelector('aside').scrollIntoView({block:'center'});
+  };
+  $('restore').onclick=()=>{
+    clearTimeout(editing);
+    line.value=draft;draft=null;
+    $('restore').hidden=true;
+    stage(update()?line.value:'',false);
+    line.focus();
+  };
   const paper=$('paper-dialog'),sheet=$('sheet');
   let url;
   $('paper').onclick=()=>{
