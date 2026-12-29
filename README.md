@@ -78,6 +78,17 @@ node scripts/light02.mjs song.tl2 song.tlt
 2. Bytes 90–345 contain eight 32-byte images. Each is 16 × 16 bits, left to right, top to bottom. Show each for six columns (1.5 s), beginning with the first note column.
 3. For `.tl2`, first verify the exact length of 382 bytes, the ASCII header `TLT2` and the final 32 bytes against SHA-256 of the first 350 bytes. Use bytes 4–349 as raw data. Reject a mismatch. Do not reinterpret a damaged file as raw.
 
+### Recover a print from two scans (experimental)
+
+Use pages printed by the Light 02 editor with matching CRC32 values and all four square registration marks on each page. Scan flat, preferably at 200 dpi, in JPEG or PNG. Put dark paper behind punched holes. Use the same printed eight-digit code for both pages. This has been tested with rasterized PDFs and simulated scans. Physical scans, bent paper and camera photos remain unverified.
+
+With Python 3.10+ and Pillow 10+ available, run the following from the project root. Replace the sample code with the one on your pages. The reader tries both orders and rotations and writes a new file only if exactly one distinct result matches the code. Check the file in the editor. CRC32 detects common transcription errors but does not prove authenticity.
+
+```sh
+python scripts/recover_light02.py score.png frames.jpg 1234ABCD restored.tlt
+python -B -m unittest discover -s tests
+```
+
 ## Sepolia · test only
 
 **No official deployment address is listed in this release.** TLT identifies this artwork. There is no fungible token, token sale, investment product, paid mint or affiliation with other assets using the name. Anyone can deploy a separate instance. Check the network, address and origin every time. Matching bytecode alone does not identify a particular collection.
