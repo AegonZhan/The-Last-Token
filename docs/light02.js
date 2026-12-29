@@ -65,6 +65,15 @@
     requireValue(input instanceof Uint8Array&&input.length<=65536,'File too large');
     if(ext==='json')return encode(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(input)));
     if(ext==='tlt'){check(input);return new Uint8Array(input)}
+    if(ext==='hex'){
+      // Canonical ABI result for a single dynamic byte array of length 346.
+      requireValue(input.length<=4096&&input.every(b=>b<128),'Invalid archive response');
+      const text=new TextDecoder().decode(input).trim();
+      const header='0x'+'20'.padStart(64,'0')+'15a'.padStart(64,'0');
+      requireValue(/^0x[0-9a-f]{832}$/i.test(text)&&text.toLowerCase().startsWith(header)&&
+        text.endsWith('0'.repeat(12)),'Invalid archive response');
+      return Uint8Array.from(text.slice(130,-12).match(/../g),x=>Number.parseInt(x,16));
+    }
     requireValue(ext==='tl2'&&input.length===382&&magic.every((v,i)=>input[i]===v),'Invalid Light 02 file');
     const copy=new Uint8Array(input);
     const hash=await digest(copy.subarray(0,350));

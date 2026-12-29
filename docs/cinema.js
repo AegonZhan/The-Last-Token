@@ -194,6 +194,7 @@
       if(loadId!==id)return;
       replace(next);
       if(ext==='tl2')message('Checksum verified. Authorship unknown.','校验通过，作者身份未知。');
+      else if(ext==='hex')message('ABI bytes decoded. Source and network unverified.','已解码合约返回数据，来源和网络未经验证。');
       else message('Loaded without a checksum. Check the dots.','已读入无校验数据，请核对孔位。');
     }catch{
       if(loadId===id)message('Invalid or damaged file. Your work is unchanged.','文件损坏或格式不支持，当前作品保持不变。',true);
@@ -293,6 +294,6 @@
   window.addEventListener('beforeprint',()=>{halt();printSheets()});
   window.addEventListener('afterprint',()=>$('sheets').replaceChildren());
   $('print').onclick=()=>window.print();
-  function hint(){message('Offline · Open .tl2, .tlt or JSON. No auto-save.','离线 · 支持 .tl2、.tlt 和 JSON，不自动保存。')}
+  function hint(){message('Offline · .tl2, .tlt, .hex or JSON · No auto-save','离线 · 支持 .tl2、.tlt、.hex 和 JSON，不自动保存。')}
   labels();render();hint();
 })();
