@@ -54,6 +54,24 @@ test('unknown targets never fall back to Sepolia or request wallet access',async
   assert.equal(calls,0);
 });
 
+test('eth_chainId omits params and falls back to net_version when unsupported',async()=>{
+  const calls=[];
+  const fallback={request:async args=>{
+    calls.push(args);
+    if(args.method==='eth_chainId'){assert.equal('params' in args,false);throw Error('Request method eth_chainId is not supported')}
+    if(args.method==='net_version')return '11155111';
+    if(args.method==='eth_requestAccounts')throw Error('stop-here');
+    return '0x0';
+  }};
+  await assert.rejects(perform({...defaults,mode:'deploy',provider:fallback}),/stop-here/);
+  assert.equal(calls[0].method,'eth_chainId');
+  assert.equal(calls[1].method,'net_version');
+
+  const broken={request:async args=>{throw Error('Request method '+args.method+' is not supported')}};
+  await assert.rejects(perform({...defaults,mode:'deploy',provider:broken,lang:'en'}),/does not support Ethereum chain checks/);
+  await assert.rejects(perform({...defaults,mode:'deploy',provider:broken,lang:'zh-CN'}),/不支持以太坊网络校验/);
+});
+
 const chains={sepolia:'0xaa36a7',base:'0x2105',ethereum:'0x1'};
 test('a chain change after a pending receipt stops the next poll without resubmitting',async()=>{
   let polls=0,sends=0;
@@ -111,7 +129,7 @@ for(const [network,chainId] of Object.entries(chains)){
   test(network+' deploys in an independent local EVM, writes once and reads the same bytes',async()=>{
     const vm=await fresh();
     let receipt, sent=0,previous;
-    const provider={request:async({method,params:[p]})=>{
+    const provider={request:async({method,params:[p]=[]})=>{
       if(method!=='eth_chainId')assert.equal(previous,'eth_chainId',method);
       previous=method;
       switch(method){

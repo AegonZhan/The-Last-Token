@@ -43,7 +43,20 @@
     const payload=mode==='mint'?encode(line,motif,lang):'';
     if(!provider?.request)throw failure(lang,'No wallet found. Open this page in a browser wallet and select '+target+'.','未检测到钱包。请在带钱包的浏览器内打开，切换到 '+targetZh+'。');
     async function checkNetwork(){
-      const current=await provider.request({method:'eth_chainId',params:[]});
+      let current;
+      try{
+        current=await provider.request({method:'eth_chainId'});
+      }catch(err){
+        const msg=String(err?.message||'');
+        if(!/not supported|unsupported|unknown method|does not exist/i.test(msg))throw err;
+        try{
+          const ver=await provider.request({method:'net_version'});
+          if(typeof ver==='string'&&/^\d+$/.test(ver))current='0x'+BigInt(ver).toString(16);
+          else if(typeof ver==='number'&&Number.isSafeInteger(ver)&&ver>=0)current='0x'+ver.toString(16);
+        }catch{}
+        if(typeof current!=='string')
+          throw failure(lang,'This wallet provider does not support Ethereum chain checks (another extension may be overriding window.ethereum). Disable conflicting wallet extensions or unlock MetaMask and retry.','当前钱包插件不支持以太坊网络校验（可能有其他钱包扩展抢占了 window.ethereum）。请先停用冲突钱包或确认已开启 MetaMask 后重试。');
+      }
       if(typeof current!=='string'||current.toLowerCase()!==chainId)
         throw failure(lang,'Switch your wallet to the '+target+' ('+Number(chainId)+').','请在钱包中切换到 '+targetZh+'（'+Number(chainId)+'）。');
     }

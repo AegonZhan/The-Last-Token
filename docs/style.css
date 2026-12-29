@@ -84,7 +84,7 @@ label[for=contract]::before{content:"03"}
 #network-note[data-mainnet=true]{background:#2a1b1b;color:#ffceb4;border:0;border-left:3px solid #e48a6a;font-weight:500}
 #network-note[data-mainnet=true]::before{content:"MAINNET · REAL ETH";display:block;font:11px/1.4 ui-monospace,Consolas,monospace;letter-spacing:2px;color:#ffac92;margin-bottom:4px}
 html[lang^=zh] #network-note[data-mainnet=true]::before{content:"主网 · 消耗真实 ETH"}
-#wallet:has(#network-note[data-mainnet=true]) #mint{background:transparent;color:#ffceb4;border-color:#e48a6a;box-shadow:none}
+#wallet:has(#network-note[data-mainnet=true]) .row #mint.gold,#wallet:has(#network-note[data-mainnet=true]) .row #mint.gold:hover{background:transparent;color:#ffceb4;border-color:#e48a6a;box-shadow:none}
 #wallet blockquote{margin:12px 0 0;border-left:0;font:18px/1.6 var(--serif)}
 #wallet #mint-motif{font-size:13px;color:var(--muted);margin:4px 0 14px}
 #contract-info{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;color:var(--muted);font-size:13px}

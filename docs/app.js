@@ -7,6 +7,35 @@
   const verified=new Map(),drafts=new Map();
   let network='sepolia';
   const {ceremony,recommend}=Night;
+  const announced=[];
+  function onAnnounce(event){
+    const detail=event?.detail;
+    if(detail?.provider?.request&&!announced.some(item=>item.provider===detail.provider))announced.push(detail);
+  }
+  window.addEventListener('eip6963:announceProvider',onAnnounce);
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+  async function supportsChainId(p){
+    try{
+      const id=await p.request({method:'eth_chainId'});
+      return typeof id==='string'&&/^0x[0-9a-f]+$/i.test(id);
+    }catch{return false}
+  }
+  async function pickProvider(){
+    window.dispatchEvent(new Event('eip6963:requestProvider'));
+    const mm=announced.find(item=>item.info?.rdns==='io.metamask'||item.info?.name==='MetaMask');
+    if(mm)return mm.provider;
+    for(const item of announced){
+      if(await supportsChainId(item.provider))return item.provider;
+    }
+    const list=Array.isArray(window.ethereum?.providers)?window.ethereum.providers:[];
+    const mmLegacy=list.find(p=>p?.request&&p.isMetaMask&&!p.isBraveWallet&&!p.isPhantom);
+    if(mmLegacy)return mmLegacy;
+    for(const p of list){
+      if(p?.request&&await supportsChainId(p))return p;
+    }
+    if(window.ethereum?.request)return window.ethereum;
+    return announced[0]?.provider;
+  }
   const choices=Object.keys(TLTCard.motifs),select=$('motif');
   const nameOf=m=>select.options[1+choices.indexOf(m)].textContent;
   const selected=()=>select.value||recommend(line.value);
@@ -329,7 +358,8 @@
     picker.disabled=address.disabled=true;
     resetStatus();
     try{
-      const result=await TLTWallet.perform({mode,network:key,provider:window.ethereum,address:address.value.trim(),
+      const provider=await pickProvider();
+      const result=await TLTWallet.perform({mode,network:key,provider,address:address.value.trim(),
         line:text,motif:choices.indexOf(selected()),artifact:window.TLT,lang:document.documentElement.lang,
         status:(msg,pair)=>show(state,...(pair||[msg,msg])),submitted:hash=>{
           $('receipt').href=explorer+'tx/'+hash;
