@@ -4,7 +4,7 @@
   const {bit,toggle,pitches,encode,decode,open,seal,format}=Light02;
   const frameButtons=[],history=[],grid=$('picture'),staff=$('score');
   let zh=navigator.language.toLowerCase().startsWith('zh'),sound=true,step=0;
-  let playing=false,audio,bus,started,timer,loadId=0;
+  let playing=false,audio,bus,started,timer,loadId=0,runId=0;
   const say=(en,cn)=>zh?cn:en;
   const cursor=new Map([[grid,[0,0]],[staff,[0,0]]]);
   const gold='#ffcb86',faint='#394963',white='#fff1d4',blue='#a4ceef';
@@ -87,18 +87,27 @@
     $('position').textContent=String(step+1).padStart(2,'0')+' / 48   ·   '+(step/4).toFixed(2)+' s';
     for(const el of [grid,staff]){
       const [x,y]=cursor.get(el);
-      el.setAttribute('aria-label',el===grid?say('Picture','画面')+' '+(x+1)+', '+(y+1):
-        say('Step ','第 ')+(x+1)+' · '+pitches[y]);
+      const index=el===grid?720+frame()*256+y*16+x:x*15+y;
+      const location=el===grid?say('Picture','画面')+' '+(x+1)+', '+(y+1):
+        say('Step ','列 ')+(x+1)+' · '+pitches[y];
+      const label=location+' · '+(bit(raw,index)?say('On','实心'):say('Off','空心'));
+      el.setAttribute('aria-label',label);
+      if(el===document.activeElement&&$('cursor-label').textContent!==label)$('cursor-label').textContent=label;
     }
+    if(![grid,staff].includes(document.activeElement))$('cursor-label').textContent='';
   }
   function follow(){
     const view=staff.closest('.score-window');
     const px=(90+step*36)*staff.clientWidth/1800;
     if(px<view.scrollLeft+26||px>view.scrollLeft+view.clientWidth-22)
       view.scrollLeft=px-view.clientWidth*.35;
+    if(document.activeElement===staff){
+      const py=(24+cursor.get(staff)[1]*48)*staff.clientHeight/780;
+      if(py<view.scrollTop+20||py>view.scrollTop+view.clientHeight-22)view.scrollTop=py-view.clientHeight*.5;
+    }
   }
   function halt(){
-    playing=false;cancelAnimationFrame(timer);
+    runId++;playing=false;cancelAnimationFrame(timer);
     if(bus){bus.disconnect();bus=null}
     labels();
   }
@@ -140,31 +149,21 @@
       render();
     };
   }
-  function schedule(){
-    bus=audio.createGain();bus.gain.value=sound?1:0;bus.connect(audio.destination);
-    const tones=[24,23,21,19,17,16,14,12,11,9,7,5,4,2,0];
-    for(let x=step;x<48;x++){
-      const hits=tones.filter((_,y)=>bit(raw,x*15+y));
-      for(const semitones of hits){
-        const at=started+x*.25,osc=audio.createOscillator(),gain=audio.createGain();
-        osc.frequency.value=261.625565*2**(semitones/12);
-        gain.gain.setValueAtTime(0,at);
-        gain.gain.linearRampToValueAtTime(.16/hits.length,at+.006);
-        gain.gain.exponentialRampToValueAtTime(.0001,at+1.3);
-        osc.connect(gain);gain.connect(bus);osc.start(at);osc.stop(at+1.31);
-      }
-    }
-  }
+  $('zoom').onclick=()=>{
+    const zoom=staff.closest('.score-window').classList.toggle('zoomed');
+    $('zoom').setAttribute('aria-pressed',zoom);follow();
+  };
   async function play(){
     if(playing){halt();return}
+    const run=++runId;
     try{
       if(!audio&&window.AudioContext)audio=new AudioContext();
       if(audio&&audio.state!=='running')await audio.resume();
     }catch{audio=null}
-    if(playing||document.hidden)return;
+    if(run!==runId||playing||document.hidden)return;
     if(!audio)message('Audio unavailable. Playing pictures only.','无法启用声音，仅播放画面。',true);
     playing=true;labels();started=now()-step*.25+.05;
-    if(audio)schedule();
+    if(audio)bus=Player02.schedule(audio,raw,started,step,sound);
     function tick(){
       const current=Math.floor((now()-started)*4);
       if(current>=48){halt();step=0;render();follow();return}
@@ -184,7 +183,7 @@
   $('example').onclick=()=>{replace(example());changed()};
   $('blank').onclick=()=>{replace(new Uint8Array(346));changed()};
   $('language').onclick=()=>{zh=!zh;labels();render();hint()};
-  $('load').onclick=()=>{halt();$('file').click()};
+  $('load').onclick=()=>{loadId++;halt();$('file').click()};
   $('file').onchange=async()=>{
     const f=$('file').files[0];$('file').value='';
     if(!f)return;
@@ -203,10 +202,11 @@
   async function save(ext){
     try{
       const copy=raw.slice();
-      const body=ext==='tl2'?await seal(copy):ext==='json'?JSON.stringify(decode(copy),null,2):copy;
+      const body=ext==='html'?await Player02.build(copy,zh):
+        ext==='tl2'?await seal(copy):ext==='json'?JSON.stringify(decode(copy),null,2):copy;
       const link=document.createElement('a');
       link.download='Light-02.'+ext;
-      link.href=URL.createObjectURL(new Blob([body],{type:'application/octet-stream'}));
+      link.href=URL.createObjectURL(new Blob([body],{type:ext==='html'?'text/html;charset=UTF-8':'application/octet-stream'}));
       link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
       message('Download requested · '+link.download,'已请求下载 · '+link.download);
     }catch{message('Try JSON or raw export.','请尝试导出 JSON 或原件。',true)}
@@ -214,15 +214,48 @@
   $('export').onclick=()=>save('tl2');
   $('json').onclick=()=>save('json');
   $('raw').onclick=()=>save('tlt');
+  $('portable').onclick=()=>save('html');
+  const reader=$('reader'),scans=$('scans'),status=$('scan-state');
+  const scanErrors={
+    file:['Choose a JPEG or PNG of at most 16 MiB.','请选择 16 MiB 以内的 JPEG 或 PNG。'],
+    size:['Use full scans at least 1100 × 750 pixels, up to 32 MP.','使用至少 1100 × 750 像素、最多 3200 万像素的整页扫描图。'],
+    code:['Enter all eight printed CRC32 digits.','请输入纸上完整的八位校验码。'],
+    corners:['Keep all four square marks in view on each page.','未找到定位方块，请保留两张纸的完整四角。'],
+    match:['No unique match. Check both pages, the code and scan contrast.','没有唯一匹配的结果，请检查两页、校验码和扫描对比度。'],
+    other:['Could not read the images. Try flat, clear scans.','无法读取图像，请使用平整、清晰的扫描图。']
+  };
+  function scanBusy(busy){
+    for(const el of scans.elements)if(el.id!=='cancel-scan')el.disabled=busy;
+  }
+  function clearScan(){
+    loadId++;scans.reset();scanBusy(false);status.textContent='';status.dataset.error=false;
+  }
+  $('scan-open').onclick=()=>{halt();clearScan();reader.showModal()};
+  $('cancel-scan').onclick=()=>reader.close();
+  reader.onclose=()=>{if(!reader.open)clearScan()};
+  scans.onsubmit=async e=>{
+    e.preventDefault();
+    const a=$('scan-one').files[0],b=$('scan-two').files[0],code=$('scan-code').value.trim();
+    const id=++loadId;
+    scanBusy(true);status.dataset.error=false;status.textContent=say('Reading both pages…','正在核对两页孔位…');
+    try{
+      const first=await Scan02.raster(a);
+      if(id!==loadId||!reader.open)return;
+      const last=await Scan02.raster(b);
+      if(id!==loadId||!reader.open)return;
+      const next=Scan02.recover(first,last,code);
+      reader.close();replace(next);
+      message('Recovered 346 bytes · CRC32 '+Scan02.crc32(next),'读回 346 字节 · CRC32 '+Scan02.crc32(next));
+    }catch(error){
+      if(id!==loadId||!reader.open)return;
+      scanBusy(false);status.dataset.error=true;
+      status.textContent=say(...(scanErrors[error.message]||scanErrors.other));
+    }
+  };
   // Millimetres. Only fixed labels and derived numeric values enter this SVG.
   function printSheets(){
     const ink='#142e41',rust='#9e4329';
-    let crc=-1;
-    for(const byte of raw){
-      crc^=byte;
-      for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
-    }
-    const checksum=((~crc)>>>0).toString(16).padStart(8,'0').toUpperCase();
+    const checksum=Scan02.crc32(raw);
     const text=(x,y,s,size=3,color=ink,anchor='start')=>
       '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" fill="'+color+'">'+s+'</text>';
     const dot=(x,y,i)=>'<circle cx="'+x+'" cy="'+y+'" '+
