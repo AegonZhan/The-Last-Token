@@ -15,24 +15,30 @@
   window.addEventListener('eip6963:announceProvider',onAnnounce);
   window.dispatchEvent(new Event('eip6963:requestProvider'));
   async function supportsChainId(p){
+    let timer;
     try{
-      const id=await p.request({method:'eth_chainId'});
+      const id=await Promise.race([
+        p.request({method:'eth_chainId'}),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),1200)})
+      ]);
       return typeof id==='string'&&/^0x[0-9a-f]+$/i.test(id);
     }catch{return false}
+    finally{clearTimeout(timer)}
   }
   async function pickProvider(){
     window.dispatchEvent(new Event('eip6963:requestProvider'));
-    const mm=announced.find(item=>item.info?.rdns==='io.metamask'||item.info?.name==='MetaMask');
-    if(mm)return mm.provider;
+    const mm=announced.find(item=>/metamask/i.test((item.info?.rdns||'')+' '+(item.info?.name||'')));
+    if(mm&&await supportsChainId(mm.provider))return mm.provider;
     for(const item of announced){
-      if(await supportsChainId(item.provider))return item.provider;
+      if(item!==mm&&await supportsChainId(item.provider))return item.provider;
     }
     const list=Array.isArray(window.ethereum?.providers)?window.ethereum.providers:[];
     const mmLegacy=list.find(p=>p?.request&&p.isMetaMask&&!p.isBraveWallet&&!p.isPhantom);
-    if(mmLegacy)return mmLegacy;
+    if(mmLegacy&&await supportsChainId(mmLegacy))return mmLegacy;
     for(const p of list){
-      if(p?.request&&await supportsChainId(p))return p;
+      if(p?.request&&p!==mmLegacy&&await supportsChainId(p))return p;
     }
+    if(mm)return mm.provider;
     if(window.ethereum?.request)return window.ethereum;
     return announced[0]?.provider;
   }
@@ -347,6 +353,10 @@
     if(copied)show($('copy-status'),'Copied','已复制');
     else show($('copy-status'),'Select and copy the address above.','请选中上方地址，手动复制。');
   };
+  function updateState(en,cn=en){
+    show(state,en,cn);
+    state.scrollIntoView?.({block:'nearest'});
+  }
   for(const button of buttons)button.onclick=async()=>{
     if(busy)return;
     const mode=button.id;
@@ -357,13 +367,15 @@
     for(const b of buttons)b.disabled=true;
     picker.disabled=address.disabled=true;
     resetStatus();
+    updateState('Connecting wallet…','正在连接钱包…');
     try{
       const provider=await pickProvider();
       const result=await TLTWallet.perform({mode,network:key,provider,address:address.value.trim(),
         line:text,motif:choices.indexOf(selected()),artifact:window.TLT,lang:document.documentElement.lang,
-        status:(msg,pair)=>show(state,...(pair||[msg,msg])),submitted:hash=>{
+        status:(msg,pair)=>updateState(...(pair||[msg,msg])),submitted:hash=>{
           $('receipt').href=explorer+'tx/'+hash;
           show($('receipt'),'View '+name+' transaction ↗','查看 '+name+' 交易 ↗');
+          $('receipt').scrollIntoView?.({block:'nearest'});
         }});
       address.value=result.address;
       drafts.delete(key);
@@ -371,10 +383,10 @@
       try{localStorage.setItem(storageKey(key),result.address)}catch{}
       displayAddress();
       if(mode==='deploy'){
-        show(state,'Contract deployed and verified. Save the address above. Inscribing requires separate confirmation.','部署成功，已核对合约代码。请复制上方地址保存，刻字仍需单独确认。');
+        updateState('Contract deployed and verified. Save the address above. Inscribing requires separate confirmation.','部署成功，已核对合约代码。请复制上方地址保存，刻字仍需单独确认。');
         return;
       }
-      show(state,'#'+result.id+' · Read from '+name+'\n'+result.saved,'第 '+result.id+' 号 · 已从 '+name+' 读回\n'+result.saved);
+      updateState('#'+result.id+' · Read from '+name+'\n'+result.saved,'第 '+result.id+' 号 · 已从 '+name+' 读回\n'+result.saved);
       if(line.value===text){
         untouched=false;
         clearTimeout(editing);line.value=original=result.saved;select.value=choices[result.motif];
@@ -386,11 +398,11 @@
     }catch(error){
       state.dataset.error=true;
       const detail=String(error?.data?.message||error?.shortMessage||error?.message||'').replace(/\s+/g,' ').trim().slice(0,160);
-      if(error.code===4001)show(state,'Wallet request canceled.','你已取消钱包请求。');
-      else if(error.code===-32002)show(state,'MetaMask already has a pending prompt. Open the MetaMask extension to respond.','MetaMask 已有待处理的确认弹窗，请点右上角小狐狸图标查看。');
-      else if(error.translations)show(state,...error.translations);
-      else if(detail)show(state,'Wallet request failed: '+detail,'钱包请求失败：'+detail);
-      else show(state,'Wallet request failed. Check your wallet for details.','钱包请求失败，请在钱包中查看详情。');
+      if(error.code===4001)updateState('Wallet request canceled.','你已取消钱包请求。');
+      else if(error.code===-32002)updateState('MetaMask already has a pending prompt. Open the MetaMask extension to respond.','MetaMask 已有待处理的确认弹窗，请点右上角小狐狸图标查看。');
+      else if(error.translations)updateState(...error.translations);
+      else if(detail)updateState('Wallet request failed: '+detail,'钱包请求失败：'+detail);
+      else updateState('Wallet request failed. Check your wallet for details.','钱包请求失败，请在钱包中查看详情。');
     }finally{
       busy=false;picker.disabled=address.disabled=false;
       for(const b of buttons)b.disabled=false;
