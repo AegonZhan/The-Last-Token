@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import '../docs/card.js';
 
 const card=globalThis.TLTCard.card;
+test('the downloadable example still opens with the current reader',()=>{
+  const example=readFileSync(new URL('../docs/example.svg',import.meta.url),'utf8');
+  assert.equal(globalThis.TLTCard.readCard(example),'I was here.');
+});
 // Decode only the printed discs, without looking at the title, desc or text.
 function decode(svg){
   const bytes=[];
@@ -44,4 +49,31 @@ test('one printable line, escaped, no executable or remote elements',()=>{
   assert.doesNotMatch(svg,/<script|<image|<foreignObject|href=|onload=|url\(/i);
   for(const invalid of ['','    ','x'.repeat(97),'one\ntwo','\u0001','\uD800'])
     assert.throws(()=>card(invalid));
+});
+
+test('Light 01 reader preserves every length, whitespace and split characters',()=>{
+  const {readCard,maxFileBytes}=globalThis.TLTCard;
+  const lines=Array.from({length:96},(_,i)=>'W'.repeat(i+1));
+  for(const line of [...lines,'\ufeffA','\u0301x','  星光 & <雨>  ','🐈'.repeat(24),
+    'a'.repeat(47)+'星'+'b'.repeat(46),'光\u0301 / 𝄞','</desc><script>unsafe()</script>']){
+    const svg=card(line);
+    assert.ok(Buffer.byteLength(svg)<maxFileBytes);
+    assert.equal(readCard(svg),line);
+    assert.equal(readCard(svg.replaceAll('\n','\r\n')),line);
+  }
+});
+
+test('reader rejects altered text, geometry, dots, scripts and partial files',()=>{
+  const {readCard,maxFileBytes}=globalThis.TLTCard;
+  const original=card('A'.repeat(49));
+  const flipped=original.replace('r="8.5" fill="#192f42"','r="7" fill="none"');
+  for(const bad of [null,'', 'A'.repeat(maxFileBytes+1),original.slice(0,-1),
+    original.replace('<desc>A','<desc>B'),original.replace('>AAAA','>BAAA'),
+    original.replace('data-strip="2"','data-strip="1"'),flipped,
+    original.replace('cy="923"','cy="924"'),original+original,
+    original.replace('<svg ','<svg onload="alert(1)" '),
+    original.replace('</svg>','<image href="https://example.invalid/"/></svg>')]){
+    assert.notEqual(bad,original);
+    assert.throws(()=>readCard(bad),/Light 01/);
+  }
 });
