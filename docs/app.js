@@ -355,8 +355,11 @@
       }
     }catch(error){
       state.dataset.error=true;
+      const detail=String(error?.data?.message||error?.shortMessage||error?.message||'').replace(/\s+/g,' ').trim().slice(0,160);
       if(error.code===4001)show(state,'Wallet request canceled.','你已取消钱包请求。');
+      else if(error.code===-32002)show(state,'MetaMask already has a pending prompt. Open the MetaMask extension to respond.','MetaMask 已有待处理的确认弹窗，请点右上角小狐狸图标查看。');
       else if(error.translations)show(state,...error.translations);
+      else if(detail)show(state,'Wallet request failed: '+detail,'钱包请求失败：'+detail);
       else show(state,'Wallet request failed. Check your wallet for details.','钱包请求失败，请在钱包中查看详情。');
     }finally{
       busy=false;picker.disabled=address.disabled=false;

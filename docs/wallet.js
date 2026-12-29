@@ -81,7 +81,7 @@
       }
       if(id)throw failure(lang,'Inscription #'+id+' already exists. You can read it back.','已刻过第 '+id+' 号，可选择读回。');
     }
-    const tx={from,chainId,value:'0x0',data:artifact.init};
+    const tx={from,value:'0x0',data:artifact.init};
     if(mode==='mint'){
       tx.to=address;
       tx.data=data(motif===undefined?'inscribe(string)':'inscribeWithMotif(string,uint8)',payload);

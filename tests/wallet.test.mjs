@@ -117,10 +117,10 @@ for(const [network,chainId] of Object.entries(chains)){
       switch(method){
         case 'eth_chainId':return chainId;
         case 'eth_accounts':case 'eth_requestAccounts':return [alice];
-        case 'eth_estimateGas':assert.equal(p.chainId,chainId);return '0x400000';
+        case 'eth_estimateGas':assert.equal('chainId' in p,false);return '0x400000';
         case 'eth_sendTransaction':{
           assert.equal(p.value,'0x0');
-          assert.equal(p.chainId,chainId);
+          assert.equal('chainId' in p,false);
           if(!p.to)assert.equal(p.data,artifact.init);
           else assert.equal(p.data,api.encodeFunctionData('inscribeWithMotif',[defaults.line,2]));
           const result=await vm.exec(p.from,p.to,p.data);
