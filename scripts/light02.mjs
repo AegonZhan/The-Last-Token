@@ -2,9 +2,10 @@ import {readFile,writeFile,stat} from 'node:fs/promises';
 import {extname} from 'node:path';
 import {createHash} from 'node:crypto';
 import '../docs/light02.js';
+import '../docs/player02.js';
 const {format,open,seal,decode,pitches}=globalThis.Light02;
 const suffix=p=>extname(p).slice(1).toLowerCase();
-const help='node scripts/light02.mjs <input.json|input.tlt|input.tl2> [output.tl2|output.json|output.tlt]';
+const help='node scripts/light02.mjs <input.json|input.tlt|input.tl2> [output.tl2|output.json|output.tlt|output.html]';
 try{
   const [input,output,...extra]=process.argv.slice(2);
   if(!input||extra.length)throw Error(help);
@@ -14,8 +15,9 @@ try{
   const work=decode(raw);
   if(output){
     const ext=suffix(output);
-    if(!['tl2','tlt','json'].includes(ext))throw Error(help);
-    const data=ext==='tl2'?await seal(raw):ext==='tlt'?raw:JSON.stringify(work,null,2)+'\n';
+    if(!['tl2','tlt','json','html'].includes(ext))throw Error(help);
+    const data=ext==='html'?await globalThis.Player02.build(raw,output.toLowerCase().endsWith('.zh.html')):
+      ext==='tl2'?await seal(raw):ext==='tlt'?raw:JSON.stringify(work,null,2)+'\n';
     await writeFile(output,data,{flag:'wx'});
   }
   console.log(JSON.stringify({format,seconds:12,notes:Object.values(work.score).flat().length,
