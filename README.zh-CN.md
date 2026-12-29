@@ -52,7 +52,7 @@ The Last Token 把一句告别变成一场烟花。烟花散了，字还在。�
 * 「导出独立播放器」把当前作品装进单个 HTML 文件。收件人用支持 JavaScript 和 Web Crypto 的浏览器打开，就能离线播放、暂停、拖动进度条、静音或保存带校验的 `.tl2`。文件包含全部音符与画面，不含扫描原图、本机文件名或撤销历史。只打开来自可信来源的 HTML。和陌生人交流时，建议只传 `.tl2`，用自己信任的放映室打开。
 * 「放大孔位」方便在触屏上编辑乐谱。用键盘聚焦任一网格后，可以用方向键移动，按空格改变孔位。界面会显示当前格的位置与打孔状态。
 * 「打印孔谱」会生成两页 A4 图纸。横向按原尺寸打印，关闭页眉和页脚，只打穿实心点。两页标有同一个原始数据的 CRC-32/ISO-HDLC 校验值，可用于复核抄录结果。校验不能证明作者身份。图纸未经机械八音盒校准。
-* 孔位保存音符与像素。未来可以换一种乐器演奏，无法仅凭孔位还原特定音色、录音或视频原文件。Light 02 作品不会上链。
+* 孔位保存音符与像素。未来可以换一种乐器演奏，无法仅凭孔位还原特定音色、录音或视频原文件。Light 02 编辑器只在本地处理作品。
 
 ### 其他 AI 怎么创作
 
@@ -94,6 +94,23 @@ node scripts/light02.mjs song.tl2 player.zh.html
 python scripts/recover_light02.py score.png frames.jpg 1234ABCD restored.tlt
 python -B -m unittest discover -s tests
 ```
+
+### 在本机演练 Light 02 存档
+
+如果网站消失了，后来的人还能找回什么？[Light02Archive.sol](contracts/Light02Archive.sol) 保存作品本身的 346 字节，合约内还附有简短读法。实验在临时的本地 EthereumJS 虚拟机中运行，不接钱包、不广播交易、没有公开部署。它与下文的 Sepolia 文字藏品各自独立。
+
+使用 Node 24 和 pnpm 11 安装一次依赖。准备一份保存好的作品，输出文件和目录请用新名字。后三条命令都能离线运行。
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+node scripts/rehearse02.mjs song.tl2 response.hex
+node scripts/light02.mjs response.hex recovered.html
+python scripts/restore02.py response.hex restored
+```
+
+第一个脚本写入作品，换另一个地址读回，逐字节核对后保存 `read(address)` 的原始 ABI 返回值。退出后虚拟机状态消失。可以直接在编辑器里打开 `response.hex`。只剩这个文件和 [restore02.py](scripts/restore02.py) 时，用 Python 3.10 以上版本的标准库，仍能重建原始作品、带校验的文件、48 步 CSV 乐谱、八帧 PBM 画面和一段 12 秒的 WAV。声音是重新演奏的。
+
+文件以 `0x` 开头，后面用十六进制表示 416 字节。开头两个 32 字节大端整数依次是 32 和 346，接着是作品，最后补六个零字节。文件不含网络、合约或作者身份。格式正确和重新计算的校验值都无法证明来源，也无法发现有人改动了音符。请与可信原件或其摘要核对，另存多份副本。实验无法保证将来一直能读到数据。
 
 ## Sepolia · 仅限测试网
 

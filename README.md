@@ -54,7 +54,7 @@ Open `docs/light02.html` offline. Press **Play** to hear the example. Click a do
 * **Export a player** packages the current work in a single HTML file. The recipient can play, pause, seek, mute or save the checked `.tl2` offline. Use a browser with JavaScript and Web Crypto. The file includes all notes and pictures. It leaves out source scans, local filenames and undo history. Only open HTML from trusted sources. For exchanges with strangers, send a `.tl2` and use a trusted copy of the editor.
 * **Larger dots** enlarges the score for touch. You can also focus either grid, use the arrow keys to move and press Space to change one hole. The focus readout shows the current cell and whether it is punched.
 * **Print cards** produces two landscape A4 pages. Print at actual size without browser headers or footers. Punch solid dots only. Both pages display the same CRC-32/ISO-HDLC of the raw bytes to check a transcription. A checksum cannot prove authorship. The score is not calibrated for a mechanical music box.
-* The holes preserve the notes and pixels. A different instrument can play them. They do not encode a recording, a particular timbre or the original video file. Light 02 works stay off-chain.
+* The holes preserve the notes and pixels. A different instrument can play them. They do not encode a recording, a particular timbre or the original video file. The editor keeps Light 02 works offline.
 
 ### Make a work from another agent
 
@@ -96,6 +96,23 @@ For an independent reader, use Python 3.10+ and Pillow 10+ from the project root
 python scripts/recover_light02.py score.png frames.jpg 1234ABCD restored.tlt
 python -B -m unittest discover -s tests
 ```
+
+### Rehearse a Light 02 archive locally
+
+What could a reader recover if the site went away? [Light02Archive.sol](contracts/Light02Archive.sol) stores the 346 bytes themselves and includes a short reading guide. This experiment runs in a disposable local EthereumJS VM. There is no wallet connection, broadcast or public deployment. It is independent of the Sepolia text collection below.
+
+With Node 24 and pnpm 11, install the dependencies once. Use a saved work and fresh output names. The last three commands run offline.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+node scripts/rehearse02.mjs song.tl2 response.hex
+node scripts/light02.mjs response.hex recovered.html
+python scripts/restore02.py response.hex restored
+```
+
+The first script writes once, reads from a different address, compares every byte and saves the raw ABI result of `read(address)`. VM state disappears on exit. You can also open `response.hex` in the editor. With just that file and [restore02.py](scripts/restore02.py), Python 3.10+ can rebuild the raw work, checked file, 48-step CSV, eight PBM images and a 12-second WAV using its standard library. The WAV is a new performance.
+
+The hex file contains `0x` followed by 416 bytes in hex. The two 32-byte big-endian words hold 32 and 346, followed by the work and six zero bytes. Valid framing and a newly computed checksum cannot verify origin or detect a changed note. Compare with a trusted original or its digest. The file has no network, contract or writer identity. Keep independent copies. The experiment offers no guarantee of future availability.
 
 ## Sepolia · test only
 

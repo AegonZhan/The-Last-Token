@@ -5,7 +5,7 @@ import '../docs/light02.js';
 import '../docs/player02.js';
 const {format,open,seal,decode,pitches}=globalThis.Light02;
 const suffix=p=>extname(p).slice(1).toLowerCase();
-const help='node scripts/light02.mjs <input.json|input.tlt|input.tl2> [output.tl2|output.json|output.tlt|output.html]';
+const help='node scripts/light02.mjs <input.json|input.tlt|input.tl2|input.hex> [output.tl2|output.json|output.tlt|output.html]';
 try{
   const [input,output,...extra]=process.argv.slice(2);
   if(!input||extra.length)throw Error(help);
