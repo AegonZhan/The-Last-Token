@@ -51,6 +51,8 @@ Follow the numbered columns across the upper band, then the lower one. Each colu
 Open `docs/light02.html` offline. Press **Play** to hear the example. Click a dot in the score to change a note, select one of eight frames and edit its lights. **Clear** gives you a blank work. **Undo** also works after opening a different file. Save before closing the tab. There is no automatic save, account, network request or wallet step.
 
 * **Save work** downloads a 382-byte `.tl2` with a checksum. **Open file** also accepts 346-byte raw `.tlt` files and JSON up to 64 KiB. Raw files and JSON have no integrity check.
+* **Export a player** packages the current work in a single HTML file. The recipient can play, pause, seek, mute or save the checked `.tl2` offline. Use a browser with JavaScript and Web Crypto. The file includes all notes and pictures. It leaves out source scans, local filenames and undo history. Only open HTML from trusted sources. For exchanges with strangers, send a `.tl2` and use a trusted copy of the editor.
+* **Larger dots** enlarges the score for touch. You can also focus either grid, use the arrow keys to move and press Space to change one hole. The focus readout shows the current cell and whether it is punched.
 * **Print cards** produces two landscape A4 pages. Print at actual size without browser headers or footers. Punch solid dots only. Both pages display the same CRC-32/ISO-HDLC of the raw bytes to check a transcription. A checksum cannot prove authorship. The score is not calibrated for a mechanical music box.
 * The holes preserve the notes and pixels. A different instrument can play them. They do not encode a recording, a particular timbre or the original video file. Light 02 works stay off-chain.
 
@@ -70,7 +72,11 @@ For automated conversion, use Node 24 from the project root. No dependency insta
 node scripts/light02.mjs song.json song.tl2
 node scripts/light02.mjs song.tl2 recovered.json
 node scripts/light02.mjs song.tl2 song.tlt
+node scripts/light02.mjs song.tl2 player.html
+node scripts/light02.mjs song.tl2 player.zh.html
 ```
+
+The HTML exports above use English and Simplified Chinese respectively. The browser exports in the editor's selected language. Playback starts only when the recipient presses Play.
 
 ### Rebuild the 12 seconds without TLT
 
@@ -82,7 +88,9 @@ node scripts/light02.mjs song.tl2 song.tlt
 
 Use pages printed by the Light 02 editor with matching CRC32 values and all four square registration marks on each page. Scan flat, preferably at 200 dpi, in JPEG or PNG. Put dark paper behind punched holes. Use the same printed eight-digit code for both pages. This has been tested with rasterized PDFs and simulated scans. Physical scans, bent paper and camera photos remain unverified.
 
-With Python 3.10+ and Pillow 10+ available, run the following from the project root. Replace the sample code with the one on your pages. The reader tries both orders and rotations and writes a new file only if exactly one distinct result matches the code. Check the file in the editor. CRC32 detects common transcription errors but does not prove authenticity.
+In `docs/light02.html`, choose **Recover a print**. Select the two scans in either order and enter the eight characters after CRC32. Choose **Verify and recover**. Each file must be at most 16 MiB and 32 megapixels, with a long side of at least 1100 pixels and a short side of at least 750 pixels. The editor reads both locally. If verification fails, check the printed code, margins and contrast. Your current work stays unchanged. A successful import can be undone. Use **Save work** to keep a copy.
+
+For an independent reader, use Python 3.10+ and Pillow 10+ from the project root. Replace the sample code below with the one on your pages. Both readers try the page orders and rotations and require one distinct result that matches the code. CRC32 detects common transcription errors but does not prove authenticity.
 
 ```sh
 python scripts/recover_light02.py score.png frames.jpg 1234ABCD restored.tlt
