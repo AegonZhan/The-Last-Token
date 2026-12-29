@@ -4,7 +4,7 @@
   const ceremony=new URLSearchParams(location.search).get('ceremony')==='1';
   const themes=TLTCard.motifs;
   const recommend=text=>Object.keys(themes)[(hash(text)>>>8)%4];
-  let motif=ceremony?'dusk':recommend('我来过。');
+  let motif='dusk';
   let theme=themes[motif];
   const rgb=hex=>hex.slice(1).match(/../g).map(c=>parseInt(c,16)).join(',');
   function choose(name){
@@ -158,31 +158,66 @@
       return channels.map(c=>Math.round(.75*c+.25*mid)).join(',');
     }
     const color=tint(word==='我来过。'?palettes[0]:palettes[seed%palettes.length]);
-    const back=layer(w,h,d),sparks=layer(w,h,d);
+    const back=layer(w,h,d);
     landscape(back,box);
     if(!word)return {back,box};
+    // Cache only the sky. Composite all moving lights once per frame so the
+    // reflection sees exactly the same expansion, brightness and afterglow.
+    const left=Math.max(0,Math.floor(x-r*1.5-24));
+    const width=Math.min(w-left,Math.ceil(x+r*1.5+24)-left);
+    const sparks=layer(width,water,d),sky=layer(width,water,d);
+    for(const ctx of [sparks,sky])ctx.translate(-left,0);
     const alt=tint(palettes[(seed+2)%5]);
     burst(sparks,x-r*1.07,y+r*.43,r*.29,alt,rng,true);
     burst(sparks,x+r*.92,y-r*.56,r*.235,tint('255,185,142'),rng,true);
     burst(sparks,x,y,r,color,rng);
-    for(let i=0;i<380;i++){
-      const p=rng(),sx=x+(rng()+rng()+rng()-1.5)*r*(.06+p*.46),sy=water+(h-water)*p;
-      stroke(sparks,sx,sy,sx+rng()*(2+8*p),sy,'rgba('+color+','+(.59*rng()*(1-p))+')',.4+rng()*1.4);
-    }
-    return {back,sparks,color,box};
+    return {back,sparks,sky,color,box,left,width,d};
   }
-  function paint(g,scene,elapsed,time) {
-    const {back,sparks,color,box:{w,h,x,y,size:r,water}}=scene;
-    g.drawImage(back.canvas,0,0,w,h);
+  function reflect(g,{sky,box:{h,water,y},left,width,d,color},time,rocket){
+    const depth=Math.min(h-water,(water-y)*.72);
+    const strip=Math.max(1,Math.round(1.4*d))/d;
+    const image=sky.canvas;
+    g.save();
+    g.translate(0,water);
+    g.scale(1,-1);
+    g.globalCompositeOperation='lighter';
+    // Slightly compress distant parts of the mirror to keep the central
+    // glyph in the lake even on short screens. Sample in backing pixels.
+    const source=z=>image.height-z*d/(.52-.18*z/depth);
+    for(let z=0;z<depth;z+=strip){
+      const p=z/depth;
+      const wave=Math.sin(z*.32+time*2.1)+.55*Math.sin(z*.79-time*2.7);
+      const ripple=Math.sin(z*1.63+time*3.2);
+      const dx=(1+6*p)*(wave+.48*ripple);
+      const alpha=(.58+.13*ripple+.06*wave)*(1-p*p);
+      const top=source(z+strip),rows=source(z)-top;
+      g.globalAlpha=alpha;
+      g.drawImage(image,0,top,image.width,rows,left+dx,-z-strip,width,strip);
+      // A second, fainter glint breaks the outlines across the wave crests.
+      g.globalAlpha=alpha*.28;
+      g.drawImage(image,0,top,image.width,rows,left+dx*(1.4+p)+2,-z-strip,width,strip);
+      if(rocket&&top+rows>=(rocket.sy*d)){
+        const spread=1+z*.045;
+        g.globalAlpha=(1-rocket.t)*alpha*(.36+.24*ripple);
+        stroke(g,rocket.sx+dx-spread,-z,rocket.sx+dx+spread,-z,'rgb('+color+')',strip);
+      }
+    }
+    g.restore();
+  }
+  function paint(target,scene,elapsed,time) {
+    const {back,sparks,sky:g,color,box:{w,h,x,y,size:r,water},left,width}=scene;
+    target.drawImage(back.canvas,0,0,w,h);
     if(!sparks)return;
+    g.clearRect(left,0,width,water);
+    let rocket=null;
     const k=elapsed===null?1:Math.min(1,Math.max(0,(elapsed-.68)/1.46));
     const fade=elapsed===null?1:Math.max(0,1-Math.max(0,elapsed-3.05)/2.15);
     if(k>0&&fade>0){
       g.save();g.globalAlpha=Math.min(1,k*6)*fade;
       const scale=1-(1-k)**3;
-      if(scale<1){g.beginPath();g.rect(0,0,w,water);g.clip();g.translate(x,y);g.scale(scale,scale);g.translate(-x,-y)}
-      g.drawImage(sparks.canvas,0,0,w,h);g.restore();
-      if(k<.24)glow(g,x,y,r*.78,color,1-k/.24);
+      g.translate(x,y);g.scale(scale,scale);g.translate(-x,-y);
+      g.drawImage(sparks.canvas,left,0,width,water);g.restore();
+      if(k<.24)glow(g,x,y,r*.78,color,Math.min(1,k/.04)*(1-k/.24));
       if(k>.65){
         const rng=random(701);
         for(let i=0;i<95;i++){
@@ -199,26 +234,27 @@
       const t=elapsed/.7;
       const sy=water-(water-y)*(1-(1-t)**2);
       const sx=x-16*Math.sin(t*Math.PI);
+      rocket={sx,sy,t};
+      g.globalAlpha=Math.min(1,(1-t)*16);
       stroke(g,sx,sy,sx+2,Math.min(water,sy+52),theme.accent,1.7);
-      glow(g,sx,sy,23,color,1);star(g,sx,sy,8);
+      glow(g,sx,sy,23,color,1);star(g,sx,sy,8);g.globalAlpha=1;
     }
     if(elapsed!==null&&elapsed>3.8){
       g.globalAlpha=Math.min(1,(elapsed-3.8)*.68);
       glyph(g,x,y,r*.72,color);g.globalAlpha=1;
     }
+    target.drawImage(g.canvas,left,0,width,water);
+    reflect(target,scene,time,rocket);
   }
   const query=matchMedia('(prefers-reduced-motion: reduce)');
-  let scene,ctx,word=ceremony?'':'我来过。',elapsed=null,time=0,paused=query.matches,frame=0,last=0;
+  let scene,ctx,word='',elapsed=null,time=0,paused=query.matches,frame=0,last=0;
   function render(){paint(ctx,scene,elapsed,time)}
   function tick(now){
     frame=0;
     if(paused||document.hidden)return;
     if(now-last>32){
       const dt=Math.min(.08,(now-last)/1000);time+=dt;last=now;
-      if(elapsed!==null){
-        elapsed+=dt;
-        if(elapsed>=5.35){elapsed=5.35;render();return}
-      }
+      if(elapsed!==null)elapsed=Math.min(5.35,elapsed+dt);
       render();
     }
     frame=requestAnimationFrame(tick);
@@ -229,10 +265,12 @@
     view.width=Math.round(w*d);view.height=Math.round(h*d);
     ctx=view.getContext('2d');ctx.scale(d,d);
     const mobile=w<=840;
-    const gap=parseFloat(getComputedStyle(document.querySelector('form')).marginTop);
-    const base=document.querySelector('form').getBoundingClientRect().top-view.getBoundingClientRect().top;
+    const lake=mobile?Math.min(w*.24,128):0;
+    const gap=parseFloat(getComputedStyle(document.querySelector('form')).marginTop)-lake;
+    const base=document.querySelector('form').getBoundingClientRect().top-view.getBoundingClientRect().top-lake;
     const size=mobile?Math.min(w*.305,gap*.34):Math.min(w*.19,h*.232);
     const box={w,h,mobile,size,x:w*(mobile?.5:.715),y:mobile?base-gap*.655:h*.368,water:mobile?base-24:h*.789};
+    document.querySelector('aside').style.setProperty('--water',box.water+'px');
     scene=makeScene(box,word,d);render();
   }
   function preview(line,animate,name){
@@ -262,7 +300,7 @@
     }
     if(size<12)return false;
     rows.forEach((l,i)=>g.fillText(l,450,811+(i-(rows.length-1)/2)*size*1.32));
-    g.font='18px monospace';g.fillText('TLT   ✳   '+hash(line).toString(16).padStart(8,'0').toUpperCase(),450,1045);
+    g.font='18px monospace';g.fillText('TLT   ✳   '+hash(line).toString(16).padStart(8,'0').toUpperCase(),450,1084);
     g.canvas.toBlob(blob=>{
       if(!blob)return;
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);
@@ -272,10 +310,13 @@
     return true;
   }
   const pause=document.querySelector('#pause');
-  function updatePause(){pause.textContent=paused?'播放动画 ▷':'暂停动画 Ⅱ'}
+  function updatePause(){
+    const zh=document.documentElement.lang==='zh-CN';
+    pause.textContent=paused?(zh?'播放动画 ▷':'Play ▷'):(zh?'暂停动画 Ⅱ':'Pause Ⅱ');
+  }
   pause.onclick=()=>{paused=!paused;updatePause();if(!paused){if(elapsed>=5.35)elapsed=0;start()}};
-  choose(motif);updatePause();resize();start();
+  resize();
   new ResizeObserver(resize).observe(document.body);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)start()});
-  window.Night={preview,download,recommend,ceremony};
+  window.Night={preview,download,recommend,ceremony,updatePause};
 })();

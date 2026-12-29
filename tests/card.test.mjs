@@ -4,6 +4,16 @@ import {readFileSync} from 'node:fs';
 import '../docs/card.js';
 
 const card=globalThis.TLTCard.card;
+test('English and Chinese cards preserve the same dots and require exact artwork',()=>{
+  const text='I was here.';
+  const en=card(text,'slate','en'),zh=card(text,'slate');
+  assert.match(en,/LIGHT CARD/);
+  assert.match(zh,/透光星图/);
+  assert.equal(decode(en),decode(zh));
+  assert.deepEqual(TLTCard.readArtwork(en),{text,motif:'slate'});
+  assert.throws(()=>TLTCard.readArtwork(en.replace('Pierce solid dots','Pierce all dots')));
+});
+
 test('the downloadable example still opens with the current reader',()=>{
   const example=readFileSync(new URL('../docs/example.svg',import.meta.url),'utf8');
   assert.equal(globalThis.TLTCard.readCard(example),'I was here.');

@@ -6,6 +6,17 @@ import '../docs/wallet.js';
 
 const {perform,encode,decode}=globalThis.TLTWallet;
 const defaults={artifact,line:'海上🌠',status:()=>{},submitted:()=>{}};
+test('wallet localization preserves the default API and localizes validation and progress',async()=>{
+  const args={...defaults,mode:'read',address:alice};
+  await assert.rejects(perform(args),/未检测到钱包/);
+  await assert.rejects(perform({...args,lang:'en'}),/No wallet found/);
+  await assert.rejects(perform({...args,lang:'en',mode:'mint',line:'a\nb'}),/single line/);
+  const progress=[];
+  const provider={request:async()=> '0x0'};
+  await assert.rejects(perform({...args,lang:'en',provider,status:msg=>progress.push(msg)}),/Switch your wallet/);
+  assert.deepEqual(progress,['Checking the Sepolia network…']);
+});
+
 test('browser encoding agrees with the standard ABI encoder',()=>{
   for(const line of ['再见。','🔥'.repeat(24),'quote " \\ test','星'.repeat(32),'x'.repeat(96)]){
     const bytes=AbiCoder.defaultAbiCoder().encode(['string'],[line]);

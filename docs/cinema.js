@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id);
   const {bit,toggle,pitches,encode,decode,open,seal,format}=Light02;
   const frameButtons=[],history=[],grid=$('picture'),staff=$('score');
-  let zh=navigator.language.toLowerCase().startsWith('zh'),sound=true,step=0;
+  let zh=false,sound=true,step=0;
   let playing=false,audio,bus,started,timer,loadId=0,runId=0;
   const say=(en,cn)=>zh?cn:en;
   const cursor=new Map([[grid,[0,0]],[staff,[0,0]]]);

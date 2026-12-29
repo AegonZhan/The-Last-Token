@@ -30,26 +30,26 @@ Look closely at **TLT**: two Ts are tearful eyes, the L is a nose.
 ## Enter
 
 1. [Download the ZIP](https://github.com/AegonZhan/The-Last-Token/archive/refs/heads/main.zip), extract it and open `docs/index.html` in your browser. The artwork runs offline without installing anything or connecting a wallet.
-2. Type a farewell in **最后的刻字** (Last words). Try `I was here.` or keep the default `我来过。`.
-3. Select **点亮烟花** (Light the sky). Your words shape the fireworks. You can pause the animation with **暂停动画**. The initial view respects reduced-motion preferences.
+2. Type a farewell in **Last words** or keep `I was here.`.
+3. Select **Light the sky**. Watch the rocket rise and the fireworks ripple across the lake. Select **Pause** to hold a frame. The initial view respects reduced-motion preferences.
 
-The fireworks interface is in Chinese. The [Light 02 editor](docs/light02.html) has English and Chinese controls. Open the HTML files from the extracted folder to run them.
+The fireworks page and [Light 02 editor](docs/light02.html) open in English. Choose **中文** in the fireworks header for Chinese or **EN** to switch back. Only the untouched opening line changes to `我来过。`. Your edits and words read from a card or contract stay as written.
 
 **The words shape the fireworks. You choose the sky.** The page recommends a motif from the text. You can choose a different motif once per draft. Editing the text resets the choice. Dusk Gold (`dusk`), Indigo Paper (`indigo`), Slate (`slate`) and Frost (`frost`) each have a night sky and a paper palette. Slate and Frost soften the fireworks by about 25% in saturation.
 
-**A blank ceremony.** Choose **关于作品 → 打开空白仪式页** or open `docs/index.html?ceremony=1` locally. No preset line, draft retrieval, countdown, automatic playback or wallet. Wait for consent before lighting the sky. Save just the words or leave the page blank.
+**A blank ceremony.** Choose **About → Open a blank ceremony** or open `docs/index.html?ceremony=1` locally. No preset line, draft retrieval, countdown, automatic playback or wallet. Wait for consent before lighting the sky. Save just the words or leave the page blank.
 
-**Save the original.** The counter measures UTF-8 bytes. Cards and inscriptions take one line of 1–96 bytes. Longer text stays intact. You can still play the fireworks and download the words with **保存原文 .txt**. Check the original if the paste warning appears. If the words cannot fit the PNG, the page suggests a text download.
+**Save the original.** The counter measures UTF-8 bytes. Cards and inscriptions take one line of 1–96 bytes. Longer text stays intact. You can still play the fireworks and download the words with **Save text .txt**. Check the original if the paste warning appears. If the words cannot fit the PNG, the page suggests a text download.
 
 ## Exhibits
 
 | Control | What it does |
 | --- | --- |
-| 保存纪念画 · Save artwork | Downloads an 1800 × 2240 PNG to your device. |
-| 透光星图 · Light card | Saves a script-free SVG or prints a card. The dots encode the same words you see on the page. |
-| 读入星图 · Read a card | Recovers the line from a Light 01 SVG and lets you replay its fireworks offline. |
-| 纸上放映室 · Paper cinema | Opens Light 02 to draw pictures, punch notes, play them together and print two sheets. |
-| 刻到链上 · Inscribe | Opens the optional Ethereum Sepolia experiment. A transaction requires your wallet confirmation. |
+| Save artwork | Downloads an 1800 × 2240 PNG to your device. |
+| Light card | Saves a script-free SVG or prints a card. The dots encode the same words you see on the page. |
+| Read a card | Recovers the line from a Light 01 SVG and lets you replay its fireworks offline. |
+| Paper cinema | Opens Light 02 to draw pictures, punch notes, play them together and print two sheets. |
+| Inscribe | Opens the optional Ethereum Sepolia experiment. A transaction requires your wallet confirmation. |
 
 > **Share with care.** Both the printed words and the dots reveal the full message. The card omits wallet addresses. Only share work you have permission to publish. Redrawing and checksums cannot identify the author. Keep a trusted original. Only open HTML from sources you trust. Prefer `.tl2` for exchanges with strangers.
 
@@ -70,9 +70,9 @@ Pierce the solid dots and hold the card up to a window. Even if the site disappe
 
 <br>
 
-1. Open the downloaded project’s `docs/index.html`. Click **读入星图** (Read a card), then **选择星图 SVG** (Choose SVG). Try the included [example](docs/example.svg) from the extracted folder.
-2. The page reads the dots as bytes, decodes the words and redraws the card to check that it matches. It treats the file as text, without displaying the imported SVG, sending it anywhere or contacting a wallet. The reader accepts four `data-tlt-motif` values. Older cards without this attribute use the original Indigo drawing.
-3. Choose **再放一次烟花** (Replay). Use **恢复之前的草稿** (Restore draft) to return to your earlier line before leaving the page.
+1. Open the downloaded project’s `docs/index.html`. Click **Read a card**, then **Choose SVG**. Try the included [example](docs/example.svg) from the extracted folder.
+2. The page reads the dots as bytes, decodes the words and redraws the card to check that it matches. It treats the file as text, without displaying the imported SVG, sending it anywhere or contacting a wallet. The reader accepts four `data-tlt-motif` values. Both English and Chinese cards work. Older cards without this attribute use the original Indigo drawing.
+3. Choose **Replay fireworks**. Use **Restore draft** to return to your earlier line before leaving the page.
 
 Keep the original Light 01 SVG. Photos, PDFs and re-exported drawings are unsupported. An edited card or one formatted differently by another browser may fail the check. The visible words and the instructions below still work without the reader.
 
@@ -83,7 +83,7 @@ Keep the original Light 01 SVG. Photos, PDFs and re-exported drawings are unsupp
 
 <br>
 
-Choose **保存纸卡 SVG** (Save SVG) or **打印纸卡** (Print). Print one landscape A4 page at actual size with browser headers and footers off. The artwork measures 270 × 180 mm. You can read the card as printed.
+Choose **Save SVG** or **Print card**. Print one landscape A4 page at actual size with browser headers and footers off. The artwork measures 270 × 180 mm. You can read the card as printed.
 
 To let the stars shine through, pierce only the solid dots and leave the hollow circles intact. The design allows for a 1 mm hole inside each 1.7 mm mark, with at least 4.6 mm between centers. Hold the card up to the light.
 
@@ -223,9 +223,9 @@ node scripts/serve.mjs
 ```
 
 1. Use an injected EIP-1193 wallet on **Ethereum Sepolia (chain ID 11155111)** with test ETH. The app never requests a private key. Do not use mainnet. No first-party RPC service or public faucet is bundled.
-2. Choose **刻到链上** (Inscribe). Paste a verified contract address or expand **高级 · 部署独立测试系列** (Advanced) and select **在测试网部署新合约** (Deploy on testnet). Check the network, transaction data and test gas cost in the wallet. Deployment creates a collection without minting. Copy the returned address and save the transaction link. The page remembers a verified contract address locally when storage is available.
-3. Review the exact public text, then choose **确认公开刻字** (Confirm public inscription). This requires a separate wallet confirmation. After inclusion, the app reads the inscription and motif back and compares them to the input. A transaction can remain pending after the dialog times out. Check [Sepolia Etherscan](https://sepolia.etherscan.io/) before resubmitting.
-4. To check an inscription later, select the original writer's account, paste the same contract address and choose **读回我的刻字** (Read my inscription). This read request needs no transaction signature. For an independent check, use the contract address and the ABI in the built artifact with your preferred read client.
+2. Choose **Inscribe**. Paste a verified contract address or expand **Advanced · Deploy a separate collection** and select **Deploy on testnet**. Check the network, transaction data and test gas cost in the wallet. Deployment creates a collection without minting. Copy the returned address and save the transaction link. The page remembers a verified contract address locally when storage is available.
+3. Review the exact public text, then choose **Confirm public inscription**. This requires a separate wallet confirmation. After inclusion, the app reads the inscription and motif back and compares them to the input. A transaction can remain pending after the dialog times out. Check [Sepolia Etherscan](https://sepolia.etherscan.io/) before resubmitting.
+4. To check an inscription later, select the original writer's account, paste the same contract address and choose **Read my inscription**. This read request needs no transaction signature. For an independent check, use the contract address and the ABI in the built artifact with your preferred read client.
 
 </details>
 

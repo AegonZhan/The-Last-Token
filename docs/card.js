@@ -91,10 +91,10 @@
     }).join('')+'</g>';
   }
 
-  function card(text,motif='indigo'){
-    return draw(text,motif,false);
+  function card(text,motif='indigo',lang='zh-CN'){
+    return draw(text,motif,false,lang==='en');
   }
-  function draw(text,motif,legacy){
+  function draw(text,motif,legacy,english=false){
     if(typeof motif!=='string'||!Object.hasOwn(motifs,motif))throw Error('未知母题');
     const theme=motifs[motif],{ink,rust}=theme;
     const paper=legacy?'#fffcf3':theme.paper;
@@ -109,7 +109,8 @@
     body+=label(145,164,'THE LAST TOKEN',43,'start',ink,10);
     body+=label(1475,161,'LIGHT  /  01',29,'end',rust,4);
     body+=message(text,ink)+rosette(bytes,theme);
-    body+=label(145,743,'透光星图',34,'start',rust,7);
+    const title=english?'LIGHT CARD':'透光星图';
+    body+=label(145,743,title,34,'start',rust,7);
     body+=label(1475,743,'UTF-8   /   '+String(bytes.length).padStart(2,'0')+' BYTES',29,'end',ink,3);
     body+=curve('M80 825H2620','#b7b3a2');
     body+='<g transform="translate(93 0)">'+strip(bytes,0,twice?923:1105,theme);
@@ -118,14 +119,14 @@
     const ly=twice?1731:1580;
     body+=circle(158,ly-9,9,ink)+label(184,ly,'1',29,'start',ink);
     body+=circle(265,ly-9,8,'none','stroke="'+ink+'" stroke-width="2"')+label(291,ly,'0',29,'start',ink);
-    body+=label(393,ly,'只打实心点。按列号从左到右，每列从上到下读 8 位。',28,'start',ink,1);
+    body+=label(393,ly,english?'Pierce solid dots. Read down each column, left to right.':'只打实心点。按列号从左到右，每列从上到下读 8 位。',28,'start',ink,1);
     body+=label(2515,ly,'MSB FIRST   /   8 BITS PER COLUMN',24,'end',rust,2);
     if(!twice){
       body+=curve('M145 1660H245 M145 1650V1670 M245 1650V1670',ink,2);
-      body+=label(269,1668,'10 mm',25,'start',ink)+label(2515,1668,'把纸举向光。',28,'end',ink,5);
+      body+=label(269,1668,'10 mm',25,'start',ink)+label(2515,1668,english?'Hold up to the light.':'把纸举向光。',28,'end',ink,5);
     }
     return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="270mm" height="180mm" viewBox="0 0 2700 1800" font-family="Consolas, Microsoft YaHei, monospace"'+attr+'>'+
-      '<title>TLT · 透光星图</title><desc>'+escape(text)+'</desc>'+body+'</svg>';
+      '<title>TLT · '+title+'</title><desc>'+escape(text)+'</desc>'+body+'</svg>';
   }
   // Never mount or render an imported SVG. Read the dots as text, then
   // require the whole export to match a fresh drawing of those bytes.
@@ -155,7 +156,8 @@
     let text;
     try{
       text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(bytes));
-      if(draw(text,motif,attr===undefined)!==input)invalid();
+      const english=attr!==undefined&&input.includes('<title>TLT · LIGHT CARD</title>');
+      if(draw(text,motif,attr===undefined,english)!==input)invalid();
     }catch{invalid()}
     return {text,motif};
   }
