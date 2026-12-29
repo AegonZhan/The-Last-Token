@@ -30,6 +30,7 @@
     </article>
     <article>
       <div class="bar"><h2 data-zh="02　乐谱">02　Score</h2><small id="position"></small></div>
+      <div class="score-controls"><button id="zoom" aria-pressed="false" data-zh="放大孔位">Larger dots</button><small id="cursor-label" aria-live="polite"></small></div>
       <div class="score-window">
         <div class="score-surface">
           <canvas id="score" width="1800" height="780" tabindex="0" aria-label="Score" data-label="乐谱"></canvas>
@@ -53,8 +54,25 @@
       <button id="print" data-zh="打印孔谱">Print cards</button>
     </div>
   </div>
+  <section class="handoff">
+    <button id="scan-open" aria-haspopup="dialog"><span data-zh="从纸上读回">Recover a print</span><small data-zh="两张扫描图 + CRC32">Two scans + CRC32</small></button>
+    <button id="portable"><span data-zh="导出独立播放器">Export a player</span><small data-zh="单个离线 HTML 文件">One offline HTML file</small></button>
+  </section>
+  <dialog id="reader" aria-labelledby="reader-title">
+    <form id="scans">
+      <div class="bar"><h2 id="reader-title" data-zh="从纸上读回">Recover a print</h2><button id="cancel-scan" type="button" data-zh="关闭">Close</button></div>
+      <p data-zh="选择同一份 Light 02 的两张完整扫描图，顺序不限。两页应有相同的 CRC32 和完整的四角方块。打孔后请垫深色纸。">Choose both Light 02 scans in either order. Include all four corner squares on each sheet. Both pages must show the same CRC32. Use dark backing behind holes.</p>
+      <label><span data-zh="第一张扫描图">First scan</span><input id="scan-one" type="file" accept="image/png,image/jpeg" required></label>
+      <label><span data-zh="第二张扫描图">Second scan</span><input id="scan-two" type="file" accept="image/png,image/jpeg" required></label>
+      <label><span data-zh="纸上印的八位 CRC32">Eight printed CRC32 digits</span><input id="scan-code" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="8" required pattern="[0-9a-fA-F]{8}" placeholder="A1B2C3D4"></label>
+      <p data-zh="只在本机处理。每页 JPEG 或 PNG，建议 200 dpi，最大 16 MiB、3200 万像素。校验成功后可撤销。">Processed locally. JPEG or PNG, ideally 200 dpi. Limit 16 MiB and 32 megapixels per page. You can undo a successful recovery.</p>
+      <output id="scan-state" role="status"></output>
+      <button id="recover" type="submit" class="primary" data-zh="核对并读回">Verify and recover</button>
+    </form>
+  </dialog>
   <details>
     <summary data-zh="读法、键盘操作与保存">Reading, keyboard controls and storage</summary>
+    <p data-zh="独立播放器包含这份作品的全部画面与乐谱，收件人可以保存副本。不会包含扫描原图或草稿历史。只分享有权公开的内容。打开别人发来的 HTML 前请核实来源，来源不明时优先用本页读取 .tl2 文件。">The exported player includes every frame and note. Recipients can save a copy. Scan images and undo history stay out. Only share authorized content. Open HTML only from a trusted source. For other senders, use the .tl2 file with this editor.</p>
     <p data-zh="点圆点切换明暗。键盘聚焦画布后用方向键移动，空格键打孔。窄屏左右滑动看全谱。上排是高音，同列的音一起响。每列 0.25 秒，每帧 1.5 秒。">Click a dot to toggle it. Focus either grid, move with arrow keys and punch with Space. Scroll sideways on narrow screens. High notes are at the top. Notes in a column sound together. Each column lasts 0.25 s and each frame lasts 1.5 s.</p>
     <p data-zh="保存作品会下载带校验的 .tl2。校验只能发现损坏，不能确认作者。原始 .tlt 和 JSON 无校验。所有文件只在本机处理，离开前请保存。打印时选 A4 横向、原尺寸、关闭页眉页脚，仅打实心点。本图未经机械八音盒校准。">Save work downloads a checked .tl2 file. Its checksum detects damage and cannot identify the author. Raw .tlt and JSON files have no checksum. Everything runs locally. Save before leaving. Print at actual size on landscape A4 without headers or footers. Pierce only solid dots. These sheets are not calibrated for a mechanical music box.</p>
     <p data-zh="格式 v1 · 每字节先读最高位。前 90 字节为 48 列，每列从上到下 15 个自然音，从 C6 到 C4。后 256 字节为 8 帧，每帧 16 × 16，逐行从左到右。实心为 1。">Format v1 · Read each byte most significant bit first. The first 90 bytes hold 48 columns of 15 natural notes from C6 down to C4. The last 256 bytes hold eight 16 × 16 frames in row order, left to right. A filled dot is 1.</p>
@@ -62,5 +80,5 @@
   <noscript>Enable JavaScript to edit or play a local work.</noscript>
 </main>
 <div id="sheets" aria-hidden="true"></div>
-<script src="light02.js"></script><script src="cinema.js"></script>
+<script src="light02.js"></script><script src="scan02.js"></script><script src="player02.js"></script><script src="cinema.js"></script>
 </body></html>

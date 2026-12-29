@@ -25,6 +25,12 @@ canvas{display:block;width:100%;cursor:crosshair}
 .screen{max-width:312px;width:100%;margin:auto;background:radial-gradient(ellipse,#23304980,transparent 72%)}
 .score-window{overflow-x:auto;padding:4px;scrollbar-color:var(--line) transparent}
 .score-surface{min-width:570px}
+.score-controls{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.score-controls button{padding:5px 10px;font-size:12px}
+#zoom[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#382f25}
+.score-window.zoomed .score-surface{min-width:1200px}
+.score-window.zoomed{max-height:min(550px,72vh)}
+#cursor-label{letter-spacing:0}
 #frames,.transport{margin-top:16px}
 #frames{gap:4px}
 #frames button{flex:1;font:12px/1.5 Consolas,monospace;padding:7px 0;border-radius:5px}
@@ -32,6 +38,20 @@ canvas{display:block;width:100%;cursor:crosshair}
 #play{min-width:115px}
 #undo{margin-left:auto}
 .lower{margin:20px 0 26px;gap:18px}
+.handoff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.handoff button{white-space:normal;text-align:left;padding:16px 20px;background:#111b2b}
+.handoff span{display:block;font:21px/1.5 Georgia,SimSun,serif}
+.handoff small{font-size:11px;letter-spacing:.02em}
+dialog{width:min(480px,94vw);max-width:94vw;padding:clamp(16px,4vw,28px);border:1px solid var(--line);border-radius:16px;background:#101b30;color:var(--ink);max-height:92svh}
+dialog form{margin:0}
+dialog::backdrop{background:#030914dc}
+dialog h2{font-size:23px}
+dialog p{font-size:14px;margin:14px 0}
+dialog label,dialog input{display:block;width:100%;font-size:14px}
+dialog input{margin:4px 0 12px;border:1px solid var(--line);border-radius:6px;padding:9px;background:#0a1221;color:inherit}
+#scan-code{font:18px monospace;letter-spacing:.15em;text-transform:uppercase}
+#scan-state{display:block;margin:10px 0}
+#recover{width:100%}
 output{font-size:14px}
 output[data-error=true]{color:#ffa190}
 details{border-top:1px solid var(--line);padding:20px 0 46px;font-size:14px}
@@ -44,6 +64,9 @@ summary{cursor:pointer;color:var(--gold)}
  .lower{flex-direction:column;align-items:start}
 }
 @media(max-width:640px){
+ .handoff{grid-template-columns:1fr}
+ .handoff button{padding:10px 14px}
+ .handoff span{font-size:18px}
  header a{font-size:0;gap:0}
  .intro{display:block;margin:22px 0}
  .intro p{max-width:none;font-size:14px;margin-top:10px}
@@ -58,7 +81,8 @@ summary{cursor:pointer;color:var(--gold)}
 @media print{
  :root{color-scheme:light}
  body{margin:0;padding:0;min-height:0;max-width:none;background:white}
- header,main{display:none}
+ header,main,dialog[open]{display:none}
+ dialog::backdrop{background:transparent}
  #sheets{display:block}
  #sheets svg{display:block;width:297mm;height:209mm;break-after:page;print-color-adjust:exact}
  #sheets svg:last-child{break-after:auto}
