@@ -20,11 +20,22 @@ The interface is currently in Chinese. Use these controls to keep a copy or expl
 | --- | --- |
 | 保存纪念画 · Save artwork | Downloads an 1800 × 2240 PNG to your device. |
 | 透光星图 · Light card | Saves a script-free SVG or prints a card. The dots encode the same words you see on the page. |
+| 读入星图 · Read a card | Recovers the line from a Light 01 SVG and lets you replay its fireworks offline. |
 | 刻到链上 · Inscribe | Opens the optional Ethereum Sepolia experiment. A transaction requires your wallet confirmation. |
 
 **Share with care.** The card contains no wallet address, but both the inscription and the dots reveal the full line. Only publish words you have permission to share.
 
 ## Light 01 · A card to hold up to the light
+
+### Someone sent you a card?
+
+1. Open the downloaded project’s `docs/index.html`. Click **读入星图** (Read a card), then **选择星图 SVG** (Choose SVG). Try the included [example](docs/example.svg) from the extracted folder.
+2. The page reads the dots as bytes, decodes the words and redraws the card to check that it matches. It treats the file as text, without displaying the imported SVG, sending it anywhere or contacting a wallet. A match cannot establish who made the card.
+3. Choose **再放一次烟花** (Replay). Use **恢复之前的草稿** (Restore draft) to return to your earlier line before leaving the page.
+
+Keep the original Light 01 SVG. Photos, PDFs and re-exported drawings are unsupported. An edited card or one formatted differently by another browser may fail the check. The visible words and the instructions below still work without the reader.
+
+### Make a paper copy
 
 Choose **保存纸卡 SVG** (Save SVG) or **打印纸卡** (Print). Print one landscape A4 page at actual size with browser headers and footers off. The artwork measures 270 × 180 mm. You can read the card as printed.
 
