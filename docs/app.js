@@ -283,9 +283,16 @@
   }
   $('network').onclick=$('chain').onclick=openDialog;
   function resetStatus(){
-    state.dataset.error=false;show(state,'');
+    state.dataset.error=false;state.dataset.success=false;show(state,'');
     $('receipt').removeAttribute('href');show($('receipt'),'');
+    $('wallet-after').hidden=true;
   }
+  $('celebrate').onclick=()=>{
+    modal.close();
+    clearTimeout(editing);
+    stage(line.value,true);
+    if(innerWidth<=840)document.querySelector('aside').scrollIntoView({block:'center'});
+  };
   function displayAddress(){
     const saved=verified.get(network);
     const visible=!!saved&&saved===address.value.trim();
@@ -383,10 +390,13 @@
       try{localStorage.setItem(storageKey(key),result.address)}catch{}
       displayAddress();
       if(mode==='deploy'){
-        updateState('Contract deployed and verified. Save the address above. Inscribing requires separate confirmation.','部署成功，已核对合约代码。请复制上方地址保存，刻字仍需单独确认。');
+        state.dataset.success=true;
+        updateState('✦ Contract deployed and verified. Save the address above. Inscribing requires separate confirmation.','✦ 部署成功，已核对合约代码。请复制上方地址保存，刻字仍需单独确认。');
         return;
       }
-      updateState('#'+result.id+' · Read from '+name+'\n'+result.saved,'第 '+result.id+' 号 · 已从 '+name+' 读回\n'+result.saved);
+      state.dataset.success=true;
+      if(mode==='mint')updateState('✦ #'+result.id+' · Inscribed on '+name+'\n'+result.saved,'✦ 第 '+result.id+' 号 · 已刻上 '+name+'\n'+result.saved);
+      else updateState('✦ #'+result.id+' · Read from '+name+'\n'+result.saved,'✦ 第 '+result.id+' 号 · 已从 '+name+' 读回\n'+result.saved);
       if(line.value===text){
         untouched=false;
         clearTimeout(editing);line.value=original=result.saved;select.value=choices[result.motif];
@@ -395,6 +405,8 @@
         show($('folio'),name.toUpperCase()+'　 /　 #'+result.id);
         notice('Read inscription #'+result.id+' from '+name,'已从 '+name+' 读回第 '+result.id+' 号刻字');
       }
+      $('wallet-after').hidden=false;
+      $('celebrate').scrollIntoView?.({block:'nearest'});
     }catch(error){
       state.dataset.error=true;
       const detail=String(error?.data?.message||error?.shortMessage||error?.message||'').replace(/\s+/g,' ').trim().slice(0,160);

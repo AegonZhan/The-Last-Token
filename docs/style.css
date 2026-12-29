@@ -102,6 +102,8 @@ html[lang^=zh] #network-note[data-mainnet=true]::before{content:"主网 · 消�
 .row .gold:hover{color:#100f0e;background:#ffe0aa;box-shadow:0 0 22px #ffc07726}
 output{display:block;color:var(--muted);font-size:13px;margin-top:13px;min-height:22px;white-space:pre-line;overflow-wrap:anywhere}
 [data-error=true]{color:#ffac92!important}
+#state[data-success=true]{color:var(--gold);background:#1b2438;border:1px solid #ffcf8b55;border-radius:10px;padding:12px 14px;font-weight:500}
+#wallet-after{margin-top:14px}
 aside{position:absolute;top:66%;left:52%;width:39%;text-align:center;text-shadow:0 1px 12px #040816;pointer-events:none;transform:translateY(-20%)}
 #poem{font:normal clamp(21px,2.2vw,42px)/1.58 var(--serif);letter-spacing:.15em;overflow-wrap:anywhere;color:var(--cream);transition:opacity .5s;max-height:5em;overflow:auto;pointer-events:auto}
 #poem.long{font-size:clamp(15px,1.3vw,26px);letter-spacing:.04em}
