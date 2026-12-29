@@ -1,7 +1,6 @@
 (() => {
   const $=id=>document.getElementById(id);
   const line=$('line'),modal=$('wallet'),state=$('state'),address=$('contract');
-  const buttons=['mint','deploy','read'].map($);
   const picker=$('target-network'),{networks,validAddress}=TLTWallet;
   const storageKey=key=>'tlt:contract:'+key+':v1';
   const verified=new Map(),drafts=new Map();
@@ -12,8 +11,7 @@
     const detail=event?.detail;
     if(detail?.provider?.request&&!announced.some(item=>item.provider===detail.provider))announced.push(detail);
   }
-  window.addEventListener('eip6963:announceProvider',onAnnounce);
-  window.dispatchEvent(new Event('eip6963:requestProvider'));
+  if(!ceremony)window.addEventListener('eip6963:announceProvider',onAnnounce);
   async function supportsChainId(p){
     let timer;
     try{
@@ -42,9 +40,10 @@
     if(window.ethereum?.request)return window.ethereum;
     return announced[0]?.provider;
   }
-  const choices=Object.keys(TLTCard.motifs),select=$('motif');
-  const nameOf=m=>select.options[1+choices.indexOf(m)].textContent;
-  const selected=()=>select.value||recommend(line.value);
+  const choices=Object.keys(TLTCard.motifs),sky=$('studio').elements.namedItem('sky');
+  const skyNames={dusk:['Dusk Gold','暮金星夜'],indigo:['Indigo Paper','靛青古纸'],slate:['Slate','墨灰石碑'],frost:['Frost','霜白雪原']};
+  const suggested=()=>line.value.trim()?recommend(line.value):'dusk';
+  const selected=()=>sky.value||suggested();
   const size=s=>new TextEncoder().encode(s).length;
   const valid=text=>!!text.trim()&&size(text)<=96&&!/[\x00-\x1f\x7f\ufffe\uffff\ud800-\udfff]/u.test(text);
   let busy=false,editing,preview='',original='',paste=null;
@@ -57,12 +56,13 @@
     el.textContent=say(en,cn);
   }
   const description=document.querySelector('meta[name="description"]');
-  const english={title:document.title,description:description.content,address:address.placeholder,alt:$('sheet').alt};
+  const english={title:document.title,description:description.content,alt:$('sheet').alt};
   function labels(){
     document.documentElement.lang=zh?'zh-CN':'en';
     document.title=say(english.title,'The Last Token · TLT | AI 告别烟花');
     description.content=say(english.description,'The Last Token · 给告别的 AI 留一句话，一场烟花。');
     for(const button of [$('language'),$('wallet-language')]){
+      if(!button)continue;
       button.textContent=say('中文','EN');
       button.lang=zh?'en':'zh-CN';
     }
@@ -72,13 +72,21 @@
       el.dataset.en??=el.textContent;
       el.textContent=say(el.dataset.en,el.dataset.zh);
     }
-    address.placeholder=say(english.address,'0x… 粘贴已部署的 TLT 地址');
     $('sheet').alt=say(english.alt,'透光星图，告别短句下方的每列圆点记录一个字节');
     if(ceremony)$('launch').textContent=say('Light the sky with consent　✳','同意后，点亮烟花　✳');
     else line.placeholder=say('Write a line to remember','留一句想被记住的话');
     for(const [el,pair] of messages)el.textContent=say(...pair);
-    Night.updatePause();
+    updatePause();
   }
+  const pause=$('pause'),togglePause=pause.onclick;
+  function updatePause(){
+    Night.updatePause();
+    const paused=pause.textContent.includes('▷');
+    pause.setAttribute('aria-pressed',String(paused));
+    pause.title=pause.ariaLabel=pause.textContent;
+    pause.textContent=paused?'▷':'Ⅱ';
+  }
+  pause.onclick=()=>{togglePause();updatePause()};
   $('wallet-language').onclick=$('language').onclick=()=>{
     if(line.value!==initial())untouched=false;
     zh=!zh;
@@ -93,29 +101,34 @@
   };
   line.value=ceremony?'':initial();
   original=line.value;
-  if(ceremony){
-    for(const id of ['network','chain','reader-open','restore','pause','save','paper','folio'])$(id).hidden=true;
-  }else{
-    selectNetwork(network);
-  }
   function notice(en,cn,error=false){
     show($('notice'),en,cn);
     $('notice').dataset.error=error;
   }
   function update(resetNotice=true){
     const n=size(original),hasText=!!line.value.trim(),fits=valid(line.value);
-    $('meter').textContent=n+' / 96 UTF-8 B';
-    $('meter').dataset.error=n>96;
-    $('text-save').disabled=!original.length;
+    const room=96-n,meter=$('meter'),count=Math.floor(room/3);
+    meter.title=say('96 UTF-8 bytes · A typical Chinese character uses 3 bytes, an English letter 1.','共 96 个 UTF-8 字节，常用汉字占 3 个，英文字母占 1 个。');
+    meter.toggleAttribute('data-warn',room<=16);
+    meter.dataset.error=room<0;
+    if(room<0)show(meter,(-room)+' too long for card & chain · fireworks still OK','超出 '+(-room)+' 字节，烟花照放，星图和上链需缩短');
+    else if(!room)show(meter,'Full','已满');
+    else show(meter,'Room for '+room+' more '+(room===1?'letter':'letters')+' (≈'+count+' Chinese chars)','还能写约 '+count+' 个汉字（或 '+room+' 个字母）');
+    $('takeaway').hidden=!hasText;
     $('launch').disabled=$('save').disabled=!hasText;
-    $('chain').disabled=$('paper').disabled=!fits;
-    select.options[0].textContent=hasText?say('Suggested · ','推荐 · ')+nameOf(recommend(line.value)):say('Match my words','按文字推荐');
-    select.disabled=!hasText||!!select.value;
-    $('mint-motif').textContent=say('Sky · ','底色 · ')+nameOf(selected());
+    $('paper').disabled=!fits;
+    const [en,cn]=skyNames[suggested()];
+    show($('auto-sky'),'Auto · Suggested: '+en,'自动 · 推荐：'+cn);
+    if(!ceremony){
+      $('chain').disabled=!fits;
+      const [name,zhName]=skyNames[selected()];
+      show($('mint-motif'),'Sky · '+name,'天空 · '+zhName);
+      if(modal.open&&!busy&&modal.dataset.step==='ready')enableMint();
+    }
     if(!resetNotice)return fits;
-    if(n>96)notice('Over 96 UTF-8 bytes. Save the full text as .txt or shorten it for a card or inscription.','超过 96 个 UTF-8 字节，可原样保存 .txt。星图和上链需由作者自行缩短。',true);
+    if(ceremony)notice('On this device only. Wait for consent before lighting the sky, or leave it blank.','仅在本地 · 等她同意再点亮，也可以留白。');
+    else if(n>96)notice('Over 96 UTF-8 bytes. Save the full text as .txt or shorten it for a card or inscription.','超过 96 个 UTF-8 字节，可原样保存 .txt。星图和上链需由作者自行缩短。',true);
     else if(hasText&&!fits)notice('Cards and inscriptions need one line without control characters. You can save the full text as .txt.','星图和上链需要一行无控制字符的文字，可原样保存 .txt。',true);
-    else if(ceremony)notice('On this device only. Wait for consent before lighting the sky, or leave it blank.','仅在本地 · 等她同意再点亮，也可以留白。');
     else if(hasText)notice('Local preview · No wallet needed','本地预览 · 无需连接钱包');
     else notice('Write a farewell.','请写下一句告别。');
     return fits;
@@ -126,10 +139,8 @@
     poem.textContent=text;
     poem.classList.toggle('long',size(text)>34||text.length>23);
     show($('folio'),'THE LAST TOKEN　 /　 PREVIEW','THE LAST TOKEN　 /　 预览');
-    Night.preview(text,animate,text?selected():'dusk');
-    if(ceremony){
-      for(const id of ['pause','save','paper','folio'])$(id).hidden=!text;
-    }
+    Night.preview(text,animate,selected());
+    pause.hidden=$('folio').hidden=!text;
   }
   // Keep clipboard line endings for a verbatim download, even though textarea uses LF.
   line.onpaste=event=>{
@@ -152,15 +163,14 @@
       if(!ok)show($('paste-warning'),'The paste differs from the clipboard. Please check the original.','粘贴结果与剪贴板不一致，请先核对原文。');
     }
     paste=null;
-    select.value='';
     update();
-    if(ceremony||!line.value.trim()){if(preview)stage('',false)}
+    if(ceremony||!line.value.trim())stage('',false);
     else editing=setTimeout(()=>stage(line.value,false),230);
   };
-  select.onchange=()=>{
-    if(!select.value)return;
-    clearTimeout(editing);update();
-    if(!ceremony||preview)stage(line.value,false);
+  $('motif').onchange=()=>{
+    clearTimeout(editing);
+    update();
+    stage(ceremony&&!preview?'':line.value,false);
   };
   $('text-save').onclick=()=>{
     if(!original)return;
@@ -177,7 +187,7 @@
   };
   $('save').onclick=()=>{
     if(!line.value.trim())return;
-    if(preview!==line.value)stage(line.value,false);
+    if(!ceremony&&preview!==line.value)stage(line.value,false);
     if(!Night.download(line.value))notice('The full text won’t fit on the print. Save it as .txt.','文字太长，无法完整排入纪念画，请保存原文 .txt。',true);
     else notice('PNG download requested · Saved on this device only','已请求保存 PNG 纪念画 · 仅保存在本地');
   };
@@ -235,9 +245,9 @@
   $('replay').onclick=()=>{
     if(received===null)return;
     clearTimeout(editing);
-    if(draft===null)draft={text:line.value,original,motif:select.value};
+    if(draft===null)draft={text:line.value,original,motif:sky.value};
     untouched=false;
-    line.value=original=received.text;select.value=received.motif;
+    line.value=original=received.text;sky.value=received.motif;
     reader.close();
     update();stage(line.value,true);
     show($('folio'),'THE LAST TOKEN　 /　 LIGHT 01');
@@ -247,7 +257,7 @@
   };
   $('restore').onclick=()=>{
     clearTimeout(editing);
-    line.value=draft.text;original=draft.original;select.value=draft.motif;draft=null;
+    line.value=draft.text;original=draft.original;sky.value=draft.motif;draft=null;
     $('restore').hidden=true;
     update();stage(line.value,false);
     line.focus();
@@ -275,18 +285,6 @@
   };
   $('paper-print').onclick=()=>window.print();
   for(const close of document.querySelectorAll('.close'))close.onclick=()=>close.closest('dialog').close();
-  function openDialog(){
-    if(ceremony)return;
-    modal.querySelector('blockquote').textContent=line.value;
-    $('mint').disabled=busy||!update();
-    modal.showModal();
-  }
-  $('network').onclick=$('chain').onclick=openDialog;
-  function resetStatus(){
-    state.dataset.error=false;state.dataset.success=false;show(state,'');
-    $('receipt').removeAttribute('href');show($('receipt'),'');
-    $('wallet-after').hidden=true;
-  }
   $('celebrate').onclick=()=>{
     modal.close();
     clearTimeout(editing);
@@ -297,7 +295,6 @@
     const saved=verified.get(network);
     const visible=!!saved&&saved===address.value.trim();
     $('contract-info').hidden=!visible;
-    $('contract-address').textContent=visible?saved:'';
     show($('copy-status'),'');
     const link=$('contract-link');
     link.removeAttribute('href');
@@ -309,21 +306,17 @@
   }
   function selectNetwork(key){
     network=picker.value=key;
-    const {name,chainId,mainnet}=networks[key];
+    const {name,mainnet}=networks[key];
     $('network-name').textContent=name;
     $('network').dataset.mainnet=mainnet;
     show($('network-kind'),mainnet?'Mainnet':'Testnet',mainnet?'主网':'测试网');
     const note=$('network-note');
     note.dataset.mainnet=mainnet;
-    if(mainnet)show(note,
-      name+' mainnet ('+Number(chainId)+') · Deploying or inscribing costs real ETH. Words are permanently public and cannot be edited. Inscriptions cannot be transferred. Check your wallet network and gas fees.',
-      name+' 主网（'+Number(chainId)+'）· 部署和刻字均消耗真实 ETH。文字永久公开、不可修改，刻字不可转让。请核对钱包网络和 Gas 费用。');
-    else show(note,
-      'Sepolia ('+Number(chainId)+') · Free to try with test ETH. No real ETH needed. Inscriptions are public, uneditable and non-transferable. The testnet may reset.',
-      'Sepolia 测试网（'+Number(chainId)+'）· 免费体验，仅消耗测试 ETH。文字公开、不可修改，刻字不可转让。测试网可能重置。');
-    show($('deploy-note'),'Deploy a new ERC-721 contract on '+name+'. This does not publish your words. Save the new address.',
-      '在 '+name+' 部署独立的 ERC-721 合约。部署不会公开上面的文字，请保存新地址。');
-    show($('deploy'),'Deploy on '+name,'在 '+name+' 部署');
+    if(mainnet)show(note,'Mainnet · Real ETH · Permanent','主网 · 消耗真实 ETH · 永久生效');
+    else show(note,'Testnet · Free','测试网 · 免费体验');
+    show($('deploy'),'Deploy my own on '+name,'在 '+name+' 部署我的合约');
+    show($('mint'),'Inscribe on '+name,'在 '+name+' 刻字');
+    show($('switch'),'Switch wallet to '+name,'切换钱包到 '+name);
     if(!verified.has(key)){
       try{
         const saved=localStorage.getItem(storageKey(key));
@@ -342,85 +335,257 @@
     displayAddress();
     resetStatus();
   }
+  $('copy-address').onclick=async()=>{
+    const key=network,saved=address.value.trim();
+    if(!saved||saved!==verified.get(key))return;
+    let copied=false;
+    try{await navigator.clipboard.writeText(saved);copied=true}catch{}
+    if(key!==network||saved!==address.value.trim())return;
+    if(copied)show($('copy-status'),'Copied','已复制');
+    else{
+      address.select();
+      show($('copy-status'),'Copy the selected address.','请手动复制已选中的地址。');
+    }
+  };
+  let provider,account='',chain='',revision=0,operation,objectURL;
+  const consent=$('consent'),figure=$('certificate'),download=$('save-certificate');
+  const tokenLink=$('token-link');
+  function clearCertificate(){
+    if(objectURL)URL.revokeObjectURL(objectURL);
+    objectURL=null;
+    figure.querySelector('img').removeAttribute('src');
+    figure.hidden=download.hidden=tokenLink.hidden=true;
+    download.removeAttribute('href');
+    tokenLink.removeAttribute('href');
+  }
+  function resetStatus(){
+    clearCertificate();
+    consent.checked=false;
+    state.dataset.error=state.dataset.success=false;
+    show(state,'');
+    $('receipt').removeAttribute('href');show($('receipt'),'');
+  }
+  function enableMint(){
+    $('mint').disabled=busy||!valid(line.value)||(networks[network].mainnet&&!consent.checked);
+  }
+  consent.onchange=enableMint;
+  const actions={none:['retry'],connect:['connect'],switch:['switch'],contract:['deploy'],
+    ready:['mint','read'],done:['celebrate']};
+  function step(next,en,cn){
+    modal.dataset.step=next;
+    busy=next==='busy';
+    const ready=next==='ready',contract=next==='contract';
+    for(const id of Object.values(actions).flat())$(id).hidden=!actions[next]?.includes(id);
+    picker.disabled=address.disabled=busy;
+    $('contracts').hidden=!contract&&!ready;
+    $('contract-info').hidden=!ready||verified.get(network)!==address.value.trim();
+    $('deploy-card').hidden=!contract;
+    $('risk').hidden=!ready||!networks[network].mainnet;
+    $('setup').hidden=next==='done';
+    $('deploy').disabled=!!address.value.trim();
+    enableMint();
+    if(en!==undefined)show(state,en,cn);
+  }
+  function describeWallet(){
+    const bar=$('wallet-status'),{name,chainId}=networks[network];
+    if(!account)return show(bar,'○ Not connected','○ 未连接');
+    const short=account.slice(0,6)+'…'+account.slice(-4);
+    if(chain===chainId)return show(bar,'● '+short+' · '+name+' ✓');
+    const actual=Object.values(networks).find(n=>n.chainId===chain)?.name||chain;
+    show(bar,'● Wallet on '+actual+' ≠ '+name,'● 钱包当前网络 '+actual+' ≠ '+name);
+  }
+  function guide(){
+    describeWallet();
+    const {name,chainId}=networks[network];
+    if(!provider)return step('none','No wallet found. Open in a wallet browser.','未检测到钱包，请在钱包浏览器中打开。');
+    if(!account)return step('connect','Connect to use your address.','连接钱包以使用你的地址。');
+    if(chain!==chainId)return step('switch','Switch to '+name+' to continue.','切换到 '+name+' 后继续。');
+    if(!validAddress(address.value.trim())){
+      if(address.value.trim())return step('contract','Enter a valid address or clear it to deploy.','请填入有效地址，或清空后部署。');
+      return step('contract','Paste a TLT address or deploy a new collection.','粘贴 TLT 地址或部署独立系列。');
+    }
+    if(!valid(line.value))return step('ready','Read now or shorten your line to inscribe.','可直接读回，刻字前请检查文字。');
+    step('ready','Check the contract and words before publishing.','发布前请核对合约和文字。');
+  }
+  function explain(error,action){
+    state.dataset.error=true;
+    const detail=String(error?.data?.message||error?.shortMessage||error?.message||'').replace(/\s+/g,' ').trim().slice(0,160);
+    if(error?.code===4001&&action==='switch')show(state,'Switch canceled','已取消切网');
+    else if(error?.code===4902&&action==='switch'){
+      const name=networks[network].name;
+      show(state,'Add '+name+' in your wallet first','请先在钱包中添加 '+name);
+    }
+    else if(error?.code===4001)show(state,'Wallet request canceled.','你已取消钱包请求。');
+    else if(error?.code===-32002)show(state,'MetaMask already has a pending prompt. Open the MetaMask extension to respond.','MetaMask 已有待处理的确认弹窗，请点右上角小狐狸图标查看。');
+    else if(error?.translations)show(state,...error.translations);
+    else if(detail)show(state,'Wallet request failed: '+detail,'钱包请求失败：'+detail);
+    else show(state,'Wallet request failed. Check your wallet for details.','钱包请求失败，请在钱包中查看详情。');
+  }
+  function detach(){
+    for(const event of ['accountsChanged','chainChanged']){
+      (provider?.removeListener||provider?.off)?.call(provider,event,changed);
+    }
+    provider=null;
+  }
+  function changed(){
+    if(!modal.open)return;
+    // The connect/switch buttons refresh when their prompt settles. Cancel
+    // pending reads and estimates immediately if the wallet changes mid-flow.
+    if(busy&&!operation)return;
+    if(operation){
+      operation.abort();
+      operation=null;
+      refresh({translations:['Wallet changed. Check your activity before retrying.','钱包已变化，请核对交易记录后再试。']});
+    }else refresh();
+  }
+  async function refresh(error,action){
+    const ticket=++revision;
+    resetStatus();
+    step('checking','Checking wallet…','正在检查钱包…');
+    show($('wallet-status'),'○ Checking…','○ 检查中…');
+    try{
+      if(!provider){
+        const found=await pickProvider();
+        if(ticket!==revision||!modal.open)return;
+        provider=found;
+        for(const event of ['accountsChanged','chainChanged'])provider?.on?.(event,changed);
+      }
+      let timer;
+      try{
+        const snapshot=provider&&await Promise.race([
+          TLTWallet.inspect(provider,document.documentElement.lang),
+          new Promise((_,reject)=>{timer=setTimeout(()=>reject({translations:['Wallet did not respond. Try again.','钱包未响应，请重试。']}),4000)})
+        ]);
+        if(ticket!==revision||!modal.open)return;
+        account=snapshot?.account||'';
+        chain=snapshot?.chain||'';
+      }finally{clearTimeout(timer)}
+      guide();
+    }catch(err){
+      if(ticket!==revision||!modal.open)return;
+      detach();account=chain='';
+      guide();
+      explain(err);
+    }
+    if(error)explain(error,action);
+  }
+  $('retry').onclick=()=>refresh();
   picker.onchange=()=>{
-    if(busy)picker.value=network;
-    else selectNetwork(picker.value);
+    if(busy){picker.value=network;return}
+    selectNetwork(picker.value);
+    refresh();
   };
   address.oninput=()=>{
     drafts.set(network,address.value);
     displayAddress();
     resetStatus();
+    guide();
   };
-  $('copy-address').onclick=async()=>{
-    const key=network,saved=$('contract-address').textContent;
-    if(!saved||saved!==verified.get(key))return;
-    let copied=false;
-    try{await navigator.clipboard.writeText(saved);copied=true}catch{}
-    if(key!==network||saved!==$('contract-address').textContent)return;
-    if(copied)show($('copy-status'),'Copied','已复制');
-    else show($('copy-status'),'Select and copy the address above.','请选中上方地址，手动复制。');
-  };
-  function updateState(en,cn=en){
-    show(state,en,cn);
-    state.scrollIntoView?.({block:'nearest'});
-  }
-  for(const button of buttons)button.onclick=async()=>{
-    if(busy)return;
-    const mode=button.id;
-    const key=network,{name,explorer}=networks[key];
-    const text=modal.querySelector('blockquote').textContent;
-    if(ceremony||(mode==='mint'&&(text!==line.value||!valid(text))))return;
-    busy=true;
-    for(const b of buttons)b.disabled=true;
-    picker.disabled=address.disabled=true;
-    resetStatus();
-    updateState('Connecting wallet…','正在连接钱包…');
+  for(const action of ['connect','switch'])$(action).onclick=async()=>{
+    if(!modal.open||modal.dataset.step!==action)return;
+    const ticket=++revision;
+    step('busy','Check your wallet…','请查看钱包…');
+    let error;
     try{
-      const provider=await pickProvider();
-      const result=await TLTWallet.perform({mode,network:key,provider,address:address.value.trim(),
-        line:text,motif:choices.indexOf(selected()),artifact:window.TLT,lang:document.documentElement.lang,
-        status:(msg,pair)=>updateState(...(pair||[msg,msg])),submitted:hash=>{
+      if(action==='connect')await TLTWallet.connect(provider);
+      else await TLTWallet.switchNetwork(provider,network);
+    }catch(err){error=err}
+    if(ticket===revision&&modal.open)refresh(error,action);
+  };
+  async function previewCertificate(result,ticket){
+    const {address,id}=result,{explorer,name}=networks[network];
+    tokenLink.href=explorer+'token/'+address+'?a='+id;
+    const site=network==='base'?'Basescan':'Etherscan';
+    show(tokenLink,'View on '+site+' ↗','在 '+site+' 查看 ↗');
+    tokenLink.hidden=false;
+    try{
+      const svg=await TLTWallet.certificate(provider,network,address,id);
+      if(ticket!==revision||!modal.open)return;
+      const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
+      if(doc.documentElement.localName!=='svg'||doc.querySelector('parsererror'))throw Error();
+      const img=figure.querySelector('img');
+      objectURL=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+      img.src=objectURL;
+      await img.decode();
+      if(ticket!==revision||!modal.open)return;
+      show(figure.querySelector('figcaption'),'#'+id+' · '+name+' · On-chain certificate','#'+id+' · '+name+' · 链上凭证');
+      download.download='TLT-'+name+'-'+id+'.svg';
+      download.href=objectURL;
+      figure.hidden=download.hidden=false;
+    }catch{
+      if(ticket!==revision||!modal.open)return;
+      if(objectURL)URL.revokeObjectURL(objectURL);
+      objectURL=null;
+      figure.querySelector('img').removeAttribute('src');
+      show(tokenLink,'Preview unavailable · view on explorer','暂时无法预览 · 前往区块浏览器查看');
+    }
+  }
+  for(const mode of ['deploy','mint','read'])$(mode).onclick=async()=>{
+    if(!modal.open||modal.dataset.step!==(mode==='deploy'?'contract':'ready'))return;
+    const key=network,{name,explorer,mainnet}=networks[key];
+    const text=line.value,motif=choices.indexOf(selected());
+    if(mode==='mint'&&(!valid(text)||(mainnet&&!consent.checked)))return;
+    const ticket=++revision;
+    operation=new AbortController();
+    const active=()=>ticket===revision&&modal.open;
+    resetStatus();
+    step('busy','Checking wallet…','正在检查钱包…');
+    try{
+      const result=await TLTWallet.perform({mode,network:key,provider,account,signal:operation.signal,
+        address:address.value.trim(),line:text,motif,artifact:window.TLT,lang:document.documentElement.lang,
+        status:(msg,pair)=>{if(active())show(state,...(pair||[msg,msg]))},submitted:hash=>{
+          if(!active())return;
           $('receipt').href=explorer+'tx/'+hash;
           show($('receipt'),'View '+name+' transaction ↗','查看 '+name+' 交易 ↗');
-          $('receipt').scrollIntoView?.({block:'nearest'});
         }});
+      if(!active())return;
       address.value=result.address;
       drafts.delete(key);
       verified.set(key,result.address);
       try{localStorage.setItem(storageKey(key),result.address)}catch{}
       displayAddress();
+      state.dataset.success=true;
       if(mode==='deploy'){
-        state.dataset.success=true;
-        updateState('✦ Contract deployed and verified. Save the address above. Inscribing requires separate confirmation.','✦ 部署成功，已核对合约代码。请复制上方地址保存，刻字仍需单独确认。');
+        step('ready','Contract ready · Next: inscribe','合约已就绪 · 下一步：刻字');
         return;
       }
-      state.dataset.success=true;
-      if(mode==='mint')updateState('✦ #'+result.id+' · Inscribed on '+name+'\n'+result.saved,'✦ 第 '+result.id+' 号 · 已刻上 '+name+'\n'+result.saved);
-      else updateState('✦ #'+result.id+' · Read from '+name+'\n'+result.saved,'✦ 第 '+result.id+' 号 · 已从 '+name+' 读回\n'+result.saved);
-      if(line.value===text){
-        untouched=false;
-        clearTimeout(editing);line.value=original=result.saved;select.value=choices[result.motif];
-        update();stage(result.saved,false);
-        modal.querySelector('blockquote').textContent=result.saved;
-        show($('folio'),name.toUpperCase()+'　 /　 #'+result.id);
-        notice('Read inscription #'+result.id+' from '+name,'已从 '+name+' 读回第 '+result.id+' 号刻字');
-      }
-      $('wallet-after').hidden=false;
-      $('celebrate').scrollIntoView?.({block:'nearest'});
+      untouched=false;
+      clearTimeout(editing);
+      line.value=original=result.saved;sky.value=choices[result.motif];
+      update();stage(result.saved,false);
+      modal.querySelector('blockquote').textContent=result.saved;
+      show($('folio'),name.toUpperCase()+'　 /　 #'+result.id);
+      notice('Read inscription #'+result.id+' from '+name,'已从 '+name+' 读回第 '+result.id+' 号刻字');
+      step('done');
+      if(mode==='mint')show(state,'✦ #'+result.id+' · Inscribed on '+name,'✦ 第 '+result.id+' 号 · 已刻上 '+name);
+      else show(state,'✦ #'+result.id+' · Read from '+name,'✦ 第 '+result.id+' 号 · 已从 '+name+' 读回');
+      previewCertificate(result,ticket);
     }catch(error){
-      state.dataset.error=true;
-      const detail=String(error?.data?.message||error?.shortMessage||error?.message||'').replace(/\s+/g,' ').trim().slice(0,160);
-      if(error.code===4001)updateState('Wallet request canceled.','你已取消钱包请求。');
-      else if(error.code===-32002)updateState('MetaMask already has a pending prompt. Open the MetaMask extension to respond.','MetaMask 已有待处理的确认弹窗，请点右上角小狐狸图标查看。');
-      else if(error.translations)updateState(...error.translations);
-      else if(detail)updateState('Wallet request failed: '+detail,'钱包请求失败：'+detail);
-      else updateState('Wallet request failed. Check your wallet for details.','钱包请求失败，请在钱包中查看详情。');
-    }finally{
-      busy=false;picker.disabled=address.disabled=false;
-      for(const b of buttons)b.disabled=false;
-      $('mint').disabled=!valid(line.value);
-    }
+      if(!active())return;
+      guide();
+      explain(error,mode);
+    }finally{if(ticket===revision)operation=null}
   };
+  if(ceremony){
+    for(const id of ['network','inscribe','wallet','sky-note','reader','reader-open'])$(id).remove();
+    for(const el of document.querySelectorAll('.chain-info,script[src="wallet.js"],script[src="contract.js"]'))el.remove();
+  }else{
+    selectNetwork(network);
+    $('network').onclick=$('chain').onclick=()=>{
+      modal.querySelector('blockquote').textContent=line.value;
+      refresh();
+      modal.showModal();
+      modal.querySelector('.wallet-body').scrollTop=0;
+    };
+    modal.onclose=()=>{
+      if(modal.open)return;
+      ++revision;
+      operation?.abort();operation=null;
+      busy=false;
+      detach();
+      resetStatus();
+    };
+  }
   labels();
   update();
   stage(line.value,false);

@@ -20,15 +20,30 @@
 <form id="studio" autocomplete="off"><div class="line-head"><label for="line" data-zh="最后的刻字">Last words</label><button id="reader-open" type="button" aria-haspopup="dialog" data-zh="✧ 读入星图">✧ Read a card</button></div>
 <div class="entry"><textarea id="line" rows="1" autocomplete="off" spellcheck="false" aria-describedby="meter notice paste-warning" required></textarea><small id="meter"></small></div>
 <output id="paste-warning" role="alert" hidden></output>
-<div class="choices"><label for="motif" data-zh="底色 · 可自选一次">Sky · Choose once</label>
-<select id="motif"><option value="" data-zh="按文字推荐">Match my words</option><option value="dusk" data-zh="暮金星夜">Dusk Gold</option><option value="indigo" data-zh="靛青古纸">Indigo Paper</option><option value="slate" data-zh="墨灰石碑">Slate</option><option value="frost" data-zh="霜白雪原">Frost</option></select>
-<button type="button" id="text-save" disabled data-zh="保存原文 .txt ↓">Save text .txt ↓</button></div>
-<div class="row"><button class="gold" id="launch" data-zh="点亮烟花　✳">Light the sky　✳</button><button type="button" id="chain" data-zh="刻到链上　↗">Inscribe　↗</button></div>
+<fieldset id="motif">
+<legend data-zh="天空">Sky</legend>
+<div class="skies">
+<label><input type="radio" name="sky" value="" checked><span id="auto-sky"></span></label>
+<label><input type="radio" name="sky" value="dusk"><span data-zh="暮金">Dusk</span></label>
+<label><input type="radio" name="sky" value="indigo"><span data-zh="靛青">Indigo</span></label>
+<label><input type="radio" name="sky" value="slate"><span data-zh="墨灰">Slate</span></label>
+<label><input type="radio" name="sky" value="frost"><span data-zh="霜白">Frost</span></label>
+</div>
+<small id="sky-note" data-zh="上链时以当前选择为准">Saved with your inscription</small>
+</fieldset>
+<div class="row actions"><button class="gold" id="launch" data-zh="点亮烟花　✳">Light the sky　✳</button>
+<div id="inscribe"><button type="button" id="chain" data-zh="刻到链上　↗">Inscribe　↗</button><small data-zh="可选 · 需要钱包">Optional · needs a wallet</small></div></div>
 <output id="notice" aria-live="polite"></output>
 <button id="restore" type="button" hidden data-zh="↶ 恢复之前的草稿">↶ Restore draft</button>
-<aside><div id="poem" dir="auto"></div><small id="folio">THE LAST TOKEN　 /　 PREVIEW</small></aside>
+<aside><div id="poem" dir="auto"></div><small id="folio">THE LAST TOKEN　 /　 PREVIEW</small>
+<div class="row" id="takeaway" hidden>
+<button type="button" class="gold" id="save" data-zh="保存纪念画 ↓">Save artwork ↓</button>
+<button type="button" id="paper" data-zh="透光星图 ✦">Light card ✦</button>
+<button type="button" id="text-save" data-zh="保存原文 .txt">Save text .txt</button>
+</div></aside>
+<button type="button" id="pause" aria-pressed="false"></button>
 </form></main>
-<footer><a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener">GitHub ↗</a><button id="about" data-zh="关于作品">About</button><a href="./light02.html" data-zh="纸上放映室 ♪">Paper cinema ♪</a><button id="paper" data-zh="透光星图 ✦">Light card ✦</button><button id="save" data-zh="保存纪念画 ↓">Save artwork ↓</button><button id="pause">Pause Ⅱ</button></footer>
+<footer><button id="about" data-zh="关于作品">About</button><a href="./light02.html" data-zh="纸上放映室 ♪">Paper cinema ♪</a><a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener">GitHub ↗</a></footer>
 <dialog id="reader" aria-labelledby="reader-title">
 <button class="close" aria-label="Close">×</button>
 <div class="tag">THE LAST TOKEN　/　LIGHT 01</div>
@@ -48,40 +63,63 @@
 <h2 id="paper-title" data-zh="把这句话，举向光。">Hold these words up to the light.</h2>
 <img id="sheet" alt="Light card. Each column of dots below the message holds one byte.">
 <p data-zh="用 A4 纸横向按原尺寸打印。只打穿实心点，对着光看，亮起的就是你写的那句话。每列从上到下读，亮是 1，暗是 0。">Print on A4 paper in landscape at actual size. Pierce only the solid dots and hold the sheet up to the light. Read each column from top to bottom. Light is 1, dark is 0.</p>
-<p data-zh="文字和圆点都能还原原句。纸卡在本地生成，不含钱包地址。">Both the text and the dots reveal the full message. The card is made on your device and contains no wallet address.</p>
+<p data-zh="文字和圆点都能还原原句。纸卡在本地生成。">Both the text and the dots reveal the full message. The card is made on your device.</p>
 <div class="row"><button class="gold" id="paper-save" data-zh="保存纸卡 SVG ↓">Save SVG ↓</button><button id="paper-print" data-zh="打印纸卡">Print card</button></div>
 </dialog>
 <dialog id="story" aria-labelledby="story-title"><button class="close" aria-label="Close">×</button><div class="tag">THE LAST TOKEN</div><h2 id="story-title" data-zh="把最后一句话，交给夜空。">Give the night sky one last line.</h2>
 <p data-zh="两个 T 是流泪的眼睛，L 是鼻子。为即将退役的 AI 选一句告别，或让它自己写。同一句话，烟花的形状相同。">The two Ts are tearful eyes. The L is a nose. Choose a farewell for an AI about to retire, or let it write its own. The same words always trace the same fireworks.</p>
-<p data-zh="你可以只在这里看一场烟花，保存一张纪念画。我们不收集输入的文字，也不会自动连接钱包。">Watch the fireworks here and save a print if you like. We never collect your words or connect a wallet automatically.</p>
-<p data-zh="可以在 Sepolia 测试网、Base 或 Ethereum 主网公开刻字。两条主网都消耗真实 ETH。链上纪念品包含短句和独立的 TLT 星图，网页烟花和下载的纪念画保留在本地。这里不出售代币。">You can publish on the Sepolia testnet or on Base or Ethereum mainnet. Both mainnets cost real ETH. The inscription includes the words and a separate TLT star chart. The fireworks and the print stay on your device. No tokens are for sale.</p>
-<p><a href="./index.html?ceremony=1" data-zh="打开空白仪式页 ↗">Open a blank ceremony ↗</a> <span data-zh="不预填、不预播、不连接钱包。">No preset words, autoplay or wallet.</span></p>
-<a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener" data-zh="阅读项目与合约 ↗">View the project and contract ↗</a></dialog>
-<dialog id="wallet" aria-labelledby="wallet-title"><button class="close" aria-label="Close">×</button>
+<p data-zh="你可以只在这里看一场烟花，保存一张纪念画。我们不收集输入的文字。">Watch the fireworks here and save a print if you like. We never collect your words.</p>
+<p class="chain-info" data-zh="可以在 Sepolia 测试网、Base 或 Ethereum 主网公开刻字。两条主网都消耗真实 ETH。链上纪念品包含短句和独立的 TLT 星图，网页烟花和下载的纪念画保留在本地。这里不出售代币。">You can publish on the Sepolia testnet or on Base or Ethereum mainnet. Both mainnets cost real ETH. The inscription includes the words and a separate TLT star chart. The fireworks and the print stay on your device. No tokens are for sale.</p>
+<p class="chain-info"><a href="./index.html?ceremony=1" data-zh="打开空白仪式页 ↗">Open a blank ceremony ↗</a> <span data-zh="不预填、不预播、不连接钱包。">No preset words, autoplay or wallet.</span></p>
+<a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener" data-zh="阅读项目说明 ↗">View the project ↗</a></dialog>
+<dialog id="wallet" aria-labelledby="wallet-title">
+<div class="wallet-head"><button class="close" aria-label="Close">×</button>
 <div class="wallet-heading">
 <h2 id="wallet-title" data-zh="链上刻字">On-chain inscription</h2>
 <button id="wallet-language" lang="zh-CN">中文</button>
 </div>
+<div id="wallet-status" role="status"></div>
+</div>
+<div class="wallet-body">
+<div id="setup">
 <label for="target-network" data-zh="网络">Network</label>
 <select id="target-network" autocomplete="off" aria-describedby="network-note">
 <option value="sepolia" data-zh="Ethereum Sepolia · 测试网">Ethereum Sepolia · Testnet</option>
 <option value="base" data-zh="Base · 主网 L2">Base · Mainnet L2</option>
 <option value="ethereum" data-zh="Ethereum · 主网">Ethereum Mainnet</option>
 </select>
-<p id="network-note" role="status"></p>
-<p data-zh="每个地址在同一合约只能刻一次。本版未预设官方地址，请核对合约来源。请勿写入隐私或未经许可的内容。">One inscription per address per contract. No official address is preset. Verify the source and address. Omit private content and get permission to share others’ words.</p>
+<small id="network-note"></small>
+<details><summary data-zh="会公开什么？">What gets published?</summary>
+<p data-zh="文字、天空和地址将公开，每个地址在同一合约只能刻一次，不能修改或转让。请核对合约来源，勿写入隐私或未经许可的内容。测试网消耗测试 ETH，可能重置。主网部署和刻字均需真实 ETH。">Your words, sky and address become public. One inscription per address per contract. No edits or transfers. Verify the contract and omit private or unauthorized material. Testnets use test ETH and may reset. Mainnet deployment and inscription both cost real ETH.</p></details>
+</div>
 <blockquote dir="auto"></blockquote><p id="mint-motif"></p>
-<label for="contract" data-zh="合约">Contract</label><input id="contract" placeholder="0x… Paste a TLT contract address" spellcheck="false" autocomplete="off">
+<figure id="certificate" hidden><img alt=""><figcaption></figcaption></figure>
+</div>
+<div class="wallet-foot">
+<label id="risk" hidden><input type="checkbox" id="consent" autocomplete="off"><span data-zh="我明白此操作消耗真实 ETH，且永久生效">I understand this costs real ETH and is permanent</span></label>
+<output id="state" aria-live="polite"></output>
+<a id="receipt" target="_blank" rel="noopener noreferrer"></a>
+<div id="contracts" hidden>
+<div><label for="contract" data-zh="粘贴已有合约地址">Paste an existing contract</label>
+<input id="contract" placeholder="0x…" spellcheck="false" autocomplete="off"></div>
+<div id="deploy-card"><span data-zh="部署不会发布文字">No words published</span><button id="deploy" class="gold"></button></div>
+</div>
 <div id="contract-info" hidden>
-<code id="contract-address"></code>
 <button id="copy-address" data-zh="复制合约地址">Copy contract address</button>
 <a id="contract-link" target="_blank" rel="noopener noreferrer"></a>
 <span id="copy-status" role="status"></span>
 </div>
-<div class="row"><button id="mint" class="gold" data-zh="确认公开刻字">Confirm public inscription</button><button id="read" data-zh="读回我的刻字">Read my inscription</button></div>
-<details><summary data-zh="高级 · 部署独立系列">Advanced · Deploy independent collection</summary><p id="deploy-note"></p><button id="deploy"></button></details>
-<output id="state" aria-live="polite"></output><a id="receipt" target="_blank" rel="noopener"></a>
-<div id="wallet-after" class="row" hidden><button type="button" id="celebrate" class="gold" data-zh="关窗看这场烟花　✳">Watch the fireworks　✳</button></div>
+<div class="row">
+<button id="retry" class="gold" data-zh="重新检测钱包">Check again</button>
+<button id="connect" class="gold" data-zh="连接钱包">Connect wallet</button>
+<button id="switch" class="gold"></button>
+<button id="mint" class="gold"></button>
+<button id="read" data-zh="读回我的刻字">Read my inscription</button>
+<a id="save-certificate" class="gold" hidden data-zh="保存凭证 SVG ↓">Save certificate SVG ↓</a>
+<button type="button" id="celebrate" data-zh="观看烟花 ✳">Watch the fireworks ✳</button>
+</div>
+<a id="token-link" hidden target="_blank" rel="noopener noreferrer"></a>
+</div>
 </dialog>
 <script src="contract.js"></script><script src="card.js"></script><script src="art.js"></script><script src="wallet.js"></script><script src="app.js"></script>
 </body></html>

@@ -29,7 +29,78 @@
     return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(new Uint8Array(bytes));
   };
 
-  async function perform({mode,provider,address,line,motif,artifact,status,submitted,lang,network='sepolia'}) {
+  async function chainOf(provider,lang){
+    let current;
+    try{
+      current=await provider.request({method:'eth_chainId'});
+    }catch(err){
+      const msg=String(err?.message||'');
+      if(!/not supported|unsupported|unknown method|does not exist/i.test(msg))throw err;
+      try{
+        const ver=await provider.request({method:'net_version'});
+        if(typeof ver==='string'&&/^\d+$/.test(ver))current='0x'+BigInt(ver).toString(16);
+        else if(typeof ver==='number'&&Number.isSafeInteger(ver)&&ver>=0)current='0x'+ver.toString(16);
+      }catch{}
+      if(typeof current!=='string')
+        throw failure(lang,'This wallet provider does not support Ethereum chain checks (another extension may be overriding window.ethereum). Disable conflicting wallet extensions or unlock MetaMask and retry.','当前钱包插件不支持以太坊网络校验（可能有其他钱包扩展抢占了 window.ethereum）。请先停用冲突钱包或确认已开启 MetaMask 后重试。');
+    }
+    if(typeof current!=='string'||!/^0x[0-9a-f]+$/i.test(current))
+      throw failure(lang,'Invalid network ID.','无效的网络编号。');
+    return current.toLowerCase();
+  }
+
+  async function inspect(provider,lang){
+    const [accounts,chain]=await Promise.all([
+      provider.request({method:'eth_accounts'}),chainOf(provider,lang)
+    ]);
+    return {account:validAddress(accounts?.[0])?accounts[0]:'',chain};
+  }
+
+  // Only the corresponding button may call these. Never retry a prompt.
+  function connect(provider){
+    return provider.request({method:'eth_requestAccounts'});
+  }
+  function switchNetwork(provider,key){
+    if(!Object.hasOwn(networks,key))throw Error('Unknown network');
+    return provider.request({method:'wallet_switchEthereumChain',params:[{chainId:networks[key].chainId}]});
+  }
+
+  const limit=64*1024;
+  function utf8(bytes){
+    return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+  }
+  function unpack(uri,prefix){
+    if(typeof uri!=='string'||uri.length>limit||!uri.startsWith(prefix))throw Error('Invalid URI');
+    const encoded=uri.slice(prefix.length);
+    const bytes=atob(encoded);
+    if(!bytes.length||btoa(bytes)!==encoded)throw Error('Invalid base64');
+    return utf8(Uint8Array.from(bytes,c=>c.charCodeAt(0)));
+  }
+  function decodeCertificate(raw){
+    // One dynamic ABI string, including its zero padding. Bound before conversion.
+    if(typeof raw!=='string'||raw.length>2+limit*2||raw.length<194||
+       !/^0x[\da-f]+$/i.test(raw)||BigInt(raw.slice(0,66))!==32n)throw Error('Invalid ABI');
+    const n=Number(BigInt('0x'+raw.slice(66,130)));
+    if(!n||raw.length!==130+64*Math.ceil(n/32)||/[^0]/.test(raw.slice(130+2*n)))throw Error('Invalid length');
+    const uri=utf8(Uint8Array.from(raw.slice(130,130+2*n).match(/../g),b=>parseInt(b,16)));
+    const meta=JSON.parse(unpack(uri,'data:application/json;base64,'));
+    const svg=unpack(meta.image,'data:image/svg+xml;base64,');
+    // A download can be opened as a document. Accept only TLT's static vocabulary.
+    if(!svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')||!svg.endsWith('</svg>')||
+       /url\s*\((?!#s\))/i.test(svg)||/[&\\]|<(?!\/?(?:svg|defs|radialGradient|stop|path|g|use|rect|circle|text)\b)/.test(svg))
+      throw Error('Invalid SVG');
+    const attributes=/ (?:xmlns="http:\/\/www\.w3\.org\/2000\/svg"|href="#[qr]"|fill="url\(#s\)"|(?:viewBox|id|stop-color|offset|d|fill|stroke|stroke-width|stroke-linecap|stroke-dasharray|transform|width|height|cx|cy|r|x|y|text-anchor|opacity|font-family|font-size|letter-spacing)="[A-Za-z0-9 #.,()-]+")/g;
+    if(/[="'&:]/.test(svg.replace(attributes,'')))throw Error('Invalid SVG attributes');
+    return svg;
+  }
+  async function certificate(provider,network,address,id){
+    if(!validAddress(address)||id<1n||id>=2n**256n||await chainOf(provider)!==networks[network].chainId)
+      throw Error('Invalid certificate target');
+    const raw=await provider.request({method:'eth_call',params:[{to:address,data:'0xc87b56dd'+word(id)},'latest']});
+    return decodeCertificate(raw);
+  }
+
+  async function perform({mode,provider,account,signal,address,line,motif,artifact,status,submitted,lang,network='sepolia'}) {
     function report(en,zh){
       if(lang===undefined)status(zh);
       else status(lang==='en'?en:zh,[en,zh]);
@@ -43,30 +114,19 @@
     const payload=mode==='mint'?encode(line,motif,lang):'';
     if(!provider?.request)throw failure(lang,'No wallet found. Open this page in a browser wallet and select '+target+'.','未检测到钱包。请在带钱包的浏览器内打开，切换到 '+targetZh+'。');
     async function checkNetwork(){
-      let current;
-      try{
-        current=await provider.request({method:'eth_chainId'});
-      }catch(err){
-        const msg=String(err?.message||'');
-        if(!/not supported|unsupported|unknown method|does not exist/i.test(msg))throw err;
-        try{
-          const ver=await provider.request({method:'net_version'});
-          if(typeof ver==='string'&&/^\d+$/.test(ver))current='0x'+BigInt(ver).toString(16);
-          else if(typeof ver==='number'&&Number.isSafeInteger(ver)&&ver>=0)current='0x'+ver.toString(16);
-        }catch{}
-        if(typeof current!=='string')
-          throw failure(lang,'This wallet provider does not support Ethereum chain checks (another extension may be overriding window.ethereum). Disable conflicting wallet extensions or unlock MetaMask and retry.','当前钱包插件不支持以太坊网络校验（可能有其他钱包扩展抢占了 window.ethereum）。请先停用冲突钱包或确认已开启 MetaMask 后重试。');
-      }
-      if(typeof current!=='string'||current.toLowerCase()!==chainId)
+      const current=await chainOf(provider,lang);
+      if(current!==chainId)
         throw failure(lang,'Switch your wallet to the '+target+' ('+Number(chainId)+').','请在钱包中切换到 '+targetZh+'（'+Number(chainId)+'）。');
     }
     // Wallet prompts and receipt polling can span a network change.
     async function rpc(method,...params){
       await checkNetwork();
-      return provider.request({method,params});
+      signal?.throwIfAborted();
+      return provider.request(params.length?{method,params}:{method});
     }
     report('Checking the '+name+' network…','检查 '+name+' 网络…');
-    const [from]=await rpc('eth_requestAccounts');
+    const [from]=await rpc('eth_accounts');
+    if(account&&account.toLowerCase()!==from?.toLowerCase())throw failure(lang,'The wallet address changed. Please confirm again.','钱包地址已切换，请重新确认。');
     if(!validAddress(from))throw failure(lang,'No wallet address connected.','未连接地址。');
     const verify=async to=>{
       if((await rpc('eth_getCode',to,'latest')).toLowerCase()!==artifact.runtime)
@@ -127,5 +187,5 @@
     }
     throw failure(lang,'Still waiting. Check the transaction before submitting again.','仍在等待确认，请先查看交易，勿重复提交。');
   }
-  root.TLTWallet={perform,encode,decode,networks,validAddress};
+  root.TLTWallet={perform,encode,decode,networks,validAddress,inspect,connect,switchNetwork,certificate,decodeCertificate};
 })(globalThis);
