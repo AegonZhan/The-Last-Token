@@ -4,7 +4,7 @@ import {AbiCoder} from 'ethers';
 import {fresh,artifact,alice,api} from './evm.mjs';
 import '../docs/wallet.js';
 
-const {perform,encode,decode}=globalThis.TLTWallet;
+const {perform,encode,decode,networks}=globalThis.TLTWallet;
 const defaults={artifact,line:'海上🌠',status:()=>{},submitted:()=>{}};
 test('wallet localization preserves the default API and localizes validation and progress',async()=>{
   const args={...defaults,mode:'read',address:alice};
@@ -46,38 +46,104 @@ test('wrong chain, incorrect runtime, missing address and rejection cannot reach
     assert.ok(!sent.includes('eth_sendTransaction'));
   }
 });
-test('wallet flow deploys in the local EVM, verifies runtime, writes once and reads the same bytes',async()=>{
-  const vm=await fresh();
-  let receipt, sent=0;
-  const provider={request:async({method,params:[p]})=>{
-    switch(method){
-      case 'eth_chainId':return '0xaa36a7';
-      case 'eth_accounts':case 'eth_requestAccounts':return [alice];
-      case 'eth_estimateGas':return '0x400000';
-      case 'eth_sendTransaction':{
-        assert.equal(p.value,'0x0');
-        assert.equal(p.chainId,'0xaa36a7');
-        if(!p.to)assert.equal(p.data,artifact.init);
-        else assert.equal(p.data,api.encodeFunctionData('inscribeWithMotif',[defaults.line,2]));
-        const result=await vm.exec(p.from,p.to,p.data);
-        receipt={status:'0x1',contractAddress:result.address};
-        sent++;
-        return '0x'+'ef'.repeat(32);
-      }
-      case 'eth_getTransactionReceipt':return receipt;
-      case 'eth_getCode':return vm.code(p);
-      case 'eth_call':return (await vm.exec(alice,p.to,p.data)).output;
-      default:throw Error(method);
-    }
-  }};
-  const {address}=await perform({...defaults,provider,mode:'deploy'});
-  const args={...defaults,provider,address,motif:2};
-  await assert.rejects(perform({...args,mode:'read'}),/还没有/);
-  const mint=await perform({...args,mode:'mint'});
-  assert.equal(mint.saved,defaults.line);
-  assert.equal(mint.id,1n);
-  assert.equal(mint.motif,2);
-  assert.deepEqual(await perform({...args,mode:'read'}),mint);
-  await assert.rejects(perform({...args,mode:'mint'}),/已刻过/);
-  assert.equal(sent,2);
+test('unknown targets never fall back to Sepolia or request wallet access',async()=>{
+  let calls=0;
+  const provider={request:async()=>{calls++}};
+  for(const network of ['constructor','__proto__','unknown',null,''])
+    await assert.rejects(perform({...defaults,mode:'deploy',provider,network}),/未知网络/);
+  assert.equal(calls,0);
 });
+
+const chains={sepolia:'0xaa36a7',base:'0x2105',ethereum:'0x1'};
+test('a chain change after a pending receipt stops the next poll without resubmitting',async()=>{
+  let polls=0,sends=0;
+  const provider={request:async({method})=>{
+    if(method==='eth_chainId')return polls?chains.ethereum:chains.base;
+    if(method==='eth_sendTransaction'){sends++;return '0x'+'ab'.repeat(32)}
+    if(method==='eth_getTransactionReceipt'){polls++;return null}
+    return [alice];
+  }};
+  await assert.rejects(perform({...defaults,network:'base',mode:'deploy',provider}),/切换到 Base 主网/);
+  assert.equal(polls,1);
+  assert.equal(sends,1);
+});
+
+for(const [network,chainId] of Object.entries(chains)){
+  test(network+' rejects both other chains before requesting accounts',async()=>{
+    assert.equal(networks[network].chainId,chainId);
+    for(const other of Object.values(chains).filter(id=>id!==chainId)){
+      for(const mode of ['deploy','mint','read']){
+        const calls=[];
+        const provider={request:async({method})=>{calls.push(method);return other}};
+        await assert.rejects(perform({...defaults,network,mode,address:alice,provider,lang:'en'}),
+          new RegExp('Switch your wallet.*'+Number(chainId)));
+        assert.deepEqual(calls,['eth_chainId']);
+      }
+    }
+  });
+  test(network+' stops on a network change at each step, including receipt and runtime checks',async()=>{
+    for(const after of ['eth_requestAccounts','eth_getCode','eth_call','eth_estimateGas','eth_accounts','eth_sendTransaction','eth_getTransactionReceipt']){
+      const calls=[];
+      const provider={request:async({method})=>{
+        if(method==='eth_chainId')return calls.includes(after)?'0xdead':chainId;
+        calls.push(method);
+        if(method==='eth_getCode')return artifact.runtime;
+        if(method==='eth_call')return '0x00';
+        if(method==='eth_sendTransaction')return '0x'+'aa'.repeat(32);
+        if(method==='eth_getTransactionReceipt')return {status:'0x1',contractAddress:alice};
+        return [alice];
+      }};
+      const mode=after==='eth_getTransactionReceipt'?'deploy':'mint';
+      await assert.rejects(perform({...defaults,network,provider,mode,address:alice}),/切换到/);
+      assert.equal(calls.at(-1),after);
+    }
+  });
+  test(network+' rejects a deployment with even one extra runtime byte',async()=>{
+    const provider={request:async({method})=>{
+      if(method==='eth_chainId')return chainId;
+      if(method==='eth_sendTransaction')return '0x'+'aa'.repeat(32);
+      if(method==='eth_getTransactionReceipt')return {status:'0x1',contractAddress:alice};
+      if(method==='eth_getCode')return artifact.runtime+'00';
+      return [alice];
+    }};
+    await assert.rejects(perform({...defaults,network,provider,mode:'deploy'}),/不一致/);
+  });
+  test(network+' deploys in an independent local EVM, writes once and reads the same bytes',async()=>{
+    const vm=await fresh();
+    let receipt, sent=0,previous;
+    const provider={request:async({method,params:[p]})=>{
+      if(method!=='eth_chainId')assert.equal(previous,'eth_chainId',method);
+      previous=method;
+      switch(method){
+        case 'eth_chainId':return chainId;
+        case 'eth_accounts':case 'eth_requestAccounts':return [alice];
+        case 'eth_estimateGas':assert.equal(p.chainId,chainId);return '0x400000';
+        case 'eth_sendTransaction':{
+          assert.equal(p.value,'0x0');
+          assert.equal(p.chainId,chainId);
+          if(!p.to)assert.equal(p.data,artifact.init);
+          else assert.equal(p.data,api.encodeFunctionData('inscribeWithMotif',[defaults.line,2]));
+          const result=await vm.exec(p.from,p.to,p.data);
+          receipt={status:'0x1',contractAddress:result.address};
+          sent++;
+          return '0x'+'ef'.repeat(32);
+        }
+        case 'eth_getTransactionReceipt':return receipt;
+        case 'eth_getCode':return vm.code(p);
+        case 'eth_call':return (await vm.exec(alice,p.to,p.data)).output;
+        default:throw Error(method);
+      }
+    }};
+    // Omit the target for a legacy Sepolia deployment.
+    const {address}=await perform({...defaults,network:network==='sepolia'?undefined:network,provider,mode:'deploy'});
+    const args={...defaults,network,provider,address,motif:2};
+    await assert.rejects(perform({...args,mode:'read'}),/还没有/);
+    const mint=await perform({...args,mode:'mint'});
+    assert.equal(mint.saved,defaults.line);
+    assert.equal(mint.id,1n);
+    assert.equal(mint.motif,2);
+    assert.deepEqual(await perform({...args,mode:'read'}),mint);
+    await assert.rejects(perform({...args,mode:'mint'}),/已刻过/);
+    assert.equal(sent,2);
+  });
+}

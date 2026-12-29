@@ -49,7 +49,7 @@ The fireworks page and [Light 02 editor](docs/light02.html) open in English. Cho
 | Light card | Saves a script-free SVG or prints a card. The dots encode the same words you see on the page. |
 | Read a card | Recovers the line from a Light 01 SVG and lets you replay its fireworks offline. |
 | Paper cinema | Opens Light 02 to draw pictures, punch notes, play them together and print two sheets. |
-| Inscribe | Opens the optional Ethereum Sepolia experiment. A transaction requires your wallet confirmation. |
+| Inscribe | Choose Sepolia (default), Base or Ethereum mainnet. A transaction requires your wallet confirmation. |
 
 > **Share with care.** Both the printed words and the dots reveal the full message. The card omits wallet addresses. Only share work you have permission to publish. Redrawing and checksums cannot identify the author. Keep a trusted original. Only open HTML from sources you trust. Prefer `.tl2` for exchanges with strangers.
 
@@ -180,7 +180,7 @@ python -B -m unittest discover -s tests
 
 <br>
 
-What could a reader recover if the site went away? [Light02Archive.sol](contracts/Light02Archive.sol) stores the 346 bytes themselves and includes a short reading guide. Enumerate `writerAt(i)` from 1 through `count()`, then call `read(address)`. The `Archived` event uses Keccak-256 of the raw work. File checksums use SHA-256 including the header, and paper uses CRC32 of the raw bytes. This experiment runs in a disposable local EthereumJS VM. There is no wallet connection, broadcast or public deployment. It is independent of the Sepolia text collection below.
+What could a reader recover if the site went away? [Light02Archive.sol](contracts/Light02Archive.sol) stores the 346 bytes themselves and includes a short reading guide. Enumerate `writerAt(i)` from 1 through `count()`, then call `read(address)`. The `Archived` event uses Keccak-256 of the raw work. File checksums use SHA-256 including the header, and paper uses CRC32 of the raw bytes. This experiment runs in a disposable local EthereumJS VM. There is no wallet connection, broadcast or public deployment. It is independent of the text collections below.
 
 With Node 24 and pnpm 11, install the dependencies once. Use a saved work and fresh output names. The last three commands run offline.
 
@@ -199,7 +199,7 @@ The hex file contains `0x` followed by 416 bytes in hex. The two 32-byte big-end
 
 ## On chain
 
-*Sepolia · Testnet only*
+*Sepolia testnet (default) · Base mainnet (L2) · Ethereum Mainnet*
 
 One line, four skies. These SVGs come directly from the contract in a local VM.
 
@@ -212,7 +212,7 @@ One line, four skies. These SVGs come directly from the contract in a local VM.
 > **Inscriptions are public, permanent in the contract and non-transferable.** Keep private messages and personal data off the ledger. Testnets can reset and archives can disappear. Keep independent copies.
 
 <details>
-<summary><b>Inscribe on testnet</b></summary>
+<summary><b>Choose a network, deploy and inscribe</b></summary>
 
 <br>
 
@@ -222,10 +222,17 @@ To use a browser wallet, run the following command from the project root with No
 node scripts/serve.mjs
 ```
 
-1. Use an injected EIP-1193 wallet on **Ethereum Sepolia (chain ID 11155111)** with test ETH. The app never requests a private key. Do not use mainnet. No first-party RPC service or public faucet is bundled.
-2. Choose **Inscribe**. Paste a verified contract address or expand **Advanced · Deploy a separate collection** and select **Deploy on testnet**. Check the network, transaction data and test gas cost in the wallet. Deployment creates a collection without minting. Copy the returned address and save the transaction link. The page remembers a verified contract address locally when storage is available.
-3. Review the exact public text, then choose **Confirm public inscription**. This requires a separate wallet confirmation. After inclusion, the app reads the inscription and motif back and compares them to the input. A transaction can remain pending after the dialog times out. Check [Sepolia Etherscan](https://sepolia.etherscan.io/) before resubmitting.
-4. To check an inscription later, select the original writer's account, paste the same contract address and choose **Read my inscription**. This read request needs no transaction signature. For an independent check, use the contract address and the ABI in the built artifact with your preferred read client.
+| Target network | Chain ID | Gas for deployment and inscription |
+| --- | --- | --- |
+| [Ethereum Sepolia testnet](https://sepolia.etherscan.io/) (default) | 11155111 | Test ETH only |
+| [Base mainnet](https://basescan.org/) (low-fee L2) | 8453 | Real ETH |
+| [Ethereum Mainnet](https://etherscan.io/) | 1 | Real ETH |
+
+1. Choose **Inscribe**, select a target network and switch your injected EIP-1193 wallet to match. Each page load starts on Sepolia. The app stops on a network mismatch. It never requests a private key. No first-party RPC service or public faucet is bundled.
+2. Paste a contract address you independently verified on that network, or expand **Advanced · Deploy independent collection** to deploy a new contract. **Check the wallet network, address, transaction data and gas fee before every confirmation. Base and Ethereum Mainnet both cost real ETH.** Deployment creates the collection without publishing your words.
+3. After deployment the app compares the deployed runtime byte for byte with the bundled code. Choose **Copy contract address** and save the network, address and transaction link. When local storage is available, the app remembers verified addresses separately for each network. Legacy addresses are used only on Sepolia.
+4. Review the exact words you will publish permanently, then choose **Confirm public inscription** and confirm separately in your wallet. After inclusion, the app reads the inscription and motif back and compares them to the input. A transaction can remain pending after the dialog times out. Check the transaction link or the network explorer above before resubmitting.
+5. To read the inscription later, select the original network, contract and writer’s account, then choose **Read my inscription**. This read requires no transaction signature. For an independent check, use the contract address and the ABI in the built artifact with your preferred read client.
 
 </details>
 

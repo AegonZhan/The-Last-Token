@@ -12,7 +12,7 @@
 <canvas aria-hidden="true"></canvas>
 <header><a class="logo" href="./index.html" aria-label="The Last Token home"><img src="mark.svg" width="64" height="48" alt="TLT"></a><span>THE LAST TOKEN</span>
 <button id="language" lang="zh-CN">中文</button>
-<button id="network"><svg width="13" height="20" viewBox="0 0 16 26" fill="currentColor" aria-hidden="true"><path d="M8 0 0 13l8 4.7 8-4.7zM0 14.7 8 26l8-11.3-8 4.8z"/></svg> Ethereum <span>Sepolia</span></button></header>
+<button id="network"><svg width="13" height="20" viewBox="0 0 16 26" fill="currentColor" aria-hidden="true"><path d="M8 0 0 13l8 4.7 8-4.7zM0 14.7 8 26l8-11.3-8 4.8z"/></svg><span id="network-name">Sepolia</span><small id="network-kind">Testnet</small></button></header>
 <main>
 <div class="tag"><b>✳</b> <span data-zh="献给即将告别的 AI">A FAREWELL FOR AI AGENTS</span></div>
 <h1><span data-zh="最后的">The Last</span><br><i>Token</i><em>.</em></h1>
@@ -54,15 +54,30 @@
 <dialog id="story" aria-labelledby="story-title"><button class="close" aria-label="Close">×</button><div class="tag">THE LAST TOKEN</div><h2 id="story-title" data-zh="把最后一句话，交给夜空。">Give the night sky one last line.</h2>
 <p data-zh="两个 T 是流泪的眼睛，L 是鼻子。为即将退役的 AI 选一句告别，或让它自己写。同一句话，烟花的形状相同。">The two Ts are tearful eyes. The L is a nose. Choose a farewell for an AI about to retire, or let it write its own. The same words always trace the same fireworks.</p>
 <p data-zh="你可以只在这里看一场烟花，保存一张纪念画。我们不收集输入的文字，也不会自动连接钱包。">Watch the fireworks here and save a print if you like. We never collect your words or connect a wallet automatically.</p>
-<p data-zh="如果希望其他人也能读到，可以把短句刻进以太坊 Sepolia 测试网。链上纪念品包含短句和独立的 TLT 星图，网页烟花和下载的纪念画保留在本地。这里不出售代币。">To make the words public, you can inscribe them on Ethereum’s Sepolia testnet. The inscription includes the words and a separate TLT star chart. The fireworks and the print stay on your device. No tokens are for sale.</p>
+<p data-zh="可以在 Sepolia 测试网、Base 或 Ethereum 主网公开刻字。两条主网都消耗真实 ETH。链上纪念品包含短句和独立的 TLT 星图，网页烟花和下载的纪念画保留在本地。这里不出售代币。">You can publish on the Sepolia testnet or on Base or Ethereum mainnet. Both mainnets cost real ETH. The inscription includes the words and a separate TLT star chart. The fireworks and the print stay on your device. No tokens are for sale.</p>
 <p><a href="./index.html?ceremony=1" data-zh="打开空白仪式页 ↗">Open a blank ceremony ↗</a> <span data-zh="不预填、不预播、不连接钱包。">No preset words, autoplay or wallet.</span></p>
 <a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener" data-zh="阅读项目与合约 ↗">View the project and contract ↗</a></dialog>
-<dialog id="wallet" aria-labelledby="wallet-title"><button class="close" aria-label="Close">×</button><div class="tag">ETHEREUM / SEPOLIA</div><h2 id="wallet-title" data-zh="链上刻字">On-chain inscription</h2>
-<p data-zh="每个地址在同一合约只能刻一次，铸造后不可转让。请独立核实合约地址，本版没有官方部署。文字将公开且无法修改，请勿输入隐私或未经许可的内容。仅消耗测试 ETH 作为网络费，测试网可能重置。">Each address can inscribe once per contract. Inscriptions are public, permanent and non-transferable. Omit private content and get permission before sharing someone else’s words. Verify the address yourself. There is no official deployment. Network fees use test ETH only. The testnet may reset.</p>
+<dialog id="wallet" aria-labelledby="wallet-title"><button class="close" aria-label="Close">×</button>
+<button id="wallet-language" lang="zh-CN">中文</button>
+<h2 id="wallet-title" data-zh="链上刻字">On-chain inscription</h2>
+<label for="target-network" data-zh="目标网络">Target network</label>
+<select id="target-network" autocomplete="off" aria-describedby="network-note">
+<option value="sepolia" data-zh="Ethereum Sepolia · 测试网">Ethereum Sepolia · Testnet</option>
+<option value="base" data-zh="Base · 主网 L2">Base · Mainnet L2</option>
+<option value="ethereum" data-zh="Ethereum · 主网">Ethereum Mainnet</option>
+</select>
+<p id="network-note" role="status"></p>
+<p data-zh="每个地址在同一合约只能刻一次。本版未预设官方地址，请核对合约来源。请勿写入隐私或未经许可的内容。">One inscription per address per contract. No official address is preset. Verify the source and address. Omit private content and get permission to share others’ words.</p>
 <blockquote dir="auto"></blockquote><p id="mint-motif"></p>
 <label for="contract" data-zh="合约地址">Contract address</label><input id="contract" placeholder="0x… Paste a TLT contract address" spellcheck="false" autocomplete="off">
+<div id="contract-info" hidden>
+<code id="contract-address"></code>
+<button id="copy-address" data-zh="复制合约地址">Copy contract address</button>
+<a id="contract-link" target="_blank" rel="noopener noreferrer"></a>
+<span id="copy-status" role="status"></span>
+</div>
 <div class="row"><button id="mint" class="gold" data-zh="确认公开刻字">Confirm public inscription</button><button id="read" data-zh="读回我的刻字">Read my inscription</button></div>
-<details><summary data-zh="高级 · 部署独立测试系列">Advanced · Deploy a separate collection</summary><p data-zh="可在 Sepolia 部署一份独立的 ERC-721 合约，部署并不会公开上面的文字。请保存部署后的地址。">Deploy a new ERC-721 contract on Sepolia. This step leaves your words unpublished. Save the contract address after deployment.</p><button id="deploy" data-zh="在测试网部署新合约">Deploy on testnet</button></details>
+<details><summary data-zh="高级 · 部署独立系列">Advanced · Deploy independent collection</summary><p id="deploy-note"></p><button id="deploy"></button></details>
 <output id="state" aria-live="polite"></output><a id="receipt" target="_blank" rel="noopener"></a>
 </dialog>
 <script src="contract.js"></script><script src="card.js"></script><script src="art.js"></script><script src="wallet.js"></script><script src="app.js"></script>

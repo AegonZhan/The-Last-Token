@@ -18,8 +18,9 @@ header>span{font:600 12px/1.4 system-ui,sans-serif;letter-spacing:2.6px}
 #language:hover{color:var(--gold)}
 #network{font-size:13px;border:1px solid var(--line);border-radius:36px;padding:8px 15px;background:#10172766;gap:9px}
 #network svg{color:#b8c8f7}
-#network span{color:var(--muted);font-size:12px}
-#network span:before{content:'·';padding-right:8px}
+#network small{color:var(--muted);font-size:12px}
+#network small:before{content:'·';padding-right:8px}
+#network[data-mainnet=true] small{color:#ffac92}
 main{margin:auto 0 auto calc(var(--gutter) + 2.5vw);width:min(39vw,520px);padding:32px 0 28px}
 .tag{gap:10px;color:var(--gold);font-size:12px;letter-spacing:2.1px}
 .tag b{font:21px/1 system-ui}
@@ -52,6 +53,19 @@ select:disabled{opacity:.85}
 #text-save{color:var(--gold);margin-left:auto}
 #paste-warning{color:#ffac92}
 #wallet blockquote,#poem{white-space:pre-wrap}
+#wallet{width:520px;max-width:min(520px,93vw);padding-block:24px}
+#wallet-language{position:absolute;right:64px;top:16px;color:var(--gold);font-size:13px;min-height:32px}
+#wallet h2{margin:0 0 12px}
+#wallet p{line-height:1.55;letter-spacing:.015em}
+#target-network{width:100%;padding:9px}
+#network-note{padding:10px 14px;border-radius:8px;background:#1b2940;color:#d8e5ff}
+#network-note[data-mainnet=true]{background:#472426;color:#ffceb4;border:1px solid #f59977;font-weight:600}
+#wallet blockquote{margin:12px 0 0}
+#wallet #mint-motif{font-size:13px;color:var(--muted);margin:4px 0 14px}
+#contract-info{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;color:var(--muted);font-size:13px}
+#contract-address{width:100%;overflow-wrap:anywhere;user-select:all;color:var(--cream)}
+#copy-address{color:var(--gold);font-size:14px}
+#wallet .row button{font-size:14px;white-space:normal;line-height:1.3;padding:0 6px}
 #wallet details summary{font-size:13px;color:var(--muted)}
 #wallet #deploy{width:auto;font-size:13px;height:38px}
 @media(max-width:420px){.choices{gap:5px}.choices,.choices label{font-size:12px}}
@@ -88,7 +102,7 @@ details{margin-top:22px}
  header img{width:52px}
  header>span{letter-spacing:1.4px;font-size:10px}
  #network{padding:7px 10px;gap:6px}
- #network span{font-size:11px}
+ #network small{font-size:11px}
  main{display:flex;flex-direction:column;align-items:center;margin:0 auto;width:100%;padding:24px var(--gutter) 12px;text-align:center}
  h1{font-size:clamp(42px,10vw,76px);line-height:1.1;margin:12px 0}
  h1 br{display:none}
@@ -102,12 +116,12 @@ details{margin-top:22px}
  footer{margin-top:auto;height:64px;font-size:12px;gap:14px}
  dialog{padding:30px 22px}
 }
-@media(max-width:520px){#network{font-size:0;gap:2px}#network span:before{content:"";padding:0}#network span{margin-left:6px}#network svg{width:10px}footer{gap:0;justify-content:space-between}#save{margin:0}.row button{font-size:14px}}
+@media(max-width:520px){#network{font-size:12px}#network small{display:none}#network svg{width:10px}footer{gap:0;justify-content:space-between}#save{margin:0}.row button{font-size:14px}}
+@media(max-width:400px){#wallet h2{font-size:21px;margin-right:84px}header>span{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:680px){#paper{margin:0}footer{font-size:11px;gap:8px;flex-wrap:wrap;justify-content:space-between}}
 @media(max-width:460px){dialog .row{flex-direction:column;align-items:stretch}dialog .row button{flex:none;height:44px}}
 @media(max-width:480px){footer{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;height:auto;padding:12px 0;row-gap:14px}}
-@media(max-width:370px){header>span{display:none}}
 @page{size:A4 landscape;margin:0}
 @media print{
   body:has(#paper-dialog[open]){display:block;position:static;width:297mm;min-height:0;height:209mm;background:white}

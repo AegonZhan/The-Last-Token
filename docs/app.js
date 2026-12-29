@@ -2,7 +2,10 @@
   const $=id=>document.getElementById(id);
   const line=$('line'),modal=$('wallet'),state=$('state'),address=$('contract');
   const buttons=['mint','deploy','read'].map($);
-  const key='tlt:sepolia:contract:v2';
+  const picker=$('target-network'),{networks,validAddress}=TLTWallet;
+  const storageKey=key=>'tlt:contract:'+key+':v1';
+  const verified=new Map(),drafts=new Map();
+  let network='sepolia';
   const {ceremony,recommend}=Night;
   const choices=Object.keys(TLTCard.motifs),select=$('motif');
   const nameOf=m=>select.options[1+choices.indexOf(m)].textContent;
@@ -24,8 +27,10 @@
     document.documentElement.lang=zh?'zh-CN':'en';
     document.title=say(english.title,'The Last Token · TLT | AI 告别烟花');
     description.content=say(english.description,'The Last Token · 给告别的 AI 留一句话，一场烟花。');
-    $('language').textContent=say('中文','EN');
-    $('language').lang=zh?'en':'zh-CN';
+    for(const button of [$('language'),$('wallet-language')]){
+      button.textContent=say('中文','EN');
+      button.lang=zh?'en':'zh-CN';
+    }
     document.querySelector('.logo').ariaLabel=say('The Last Token home','The Last Token 首页');
     for(const el of document.querySelectorAll('.close'))el.ariaLabel=say('Close','关闭');
     for(const el of document.querySelectorAll('[data-zh]')){
@@ -39,11 +44,11 @@
     for(const [el,pair] of messages)el.textContent=say(...pair);
     Night.updatePause();
   }
-  $('language').onclick=()=>{
+  $('wallet-language').onclick=$('language').onclick=()=>{
     if(line.value!==initial())untouched=false;
     zh=!zh;
     labels();
-    if(untouched){
+    if(untouched&&!busy){
       line.value=original=initial();
       stage(line.value,false);
     }
@@ -56,7 +61,7 @@
   if(ceremony){
     for(const id of ['network','chain','reader-open','restore','pause','save','paper','folio'])$(id).hidden=true;
   }else{
-    try{address.value=localStorage.getItem(key)||''}catch{}
+    selectNetwork(network);
   }
   function notice(en,cn,error=false){
     show($('notice'),en,cn);
@@ -242,39 +247,111 @@
     modal.showModal();
   }
   $('network').onclick=$('chain').onclick=openDialog;
-  function link(path,en,cn){
-    $('receipt').href='https://sepolia.etherscan.io/'+path;
-    show($('receipt'),en+' ↗',cn+' ↗');
+  function resetStatus(){
+    state.dataset.error=false;show(state,'');
+    $('receipt').removeAttribute('href');show($('receipt'),'');
   }
+  function displayAddress(){
+    const saved=verified.get(network);
+    const visible=!!saved&&saved===address.value.trim();
+    $('contract-info').hidden=!visible;
+    $('contract-address').textContent=visible?saved:'';
+    show($('copy-status'),'');
+    const link=$('contract-link');
+    link.removeAttribute('href');
+    if(visible){
+      link.href=networks[network].explorer+'address/'+saved;
+      const explorer=network==='base'?'Basescan':'Etherscan';
+      show(link,'View on '+explorer+' ↗','在 '+explorer+' 查看 ↗');
+    }
+  }
+  function selectNetwork(key){
+    network=picker.value=key;
+    const {name,chainId,mainnet}=networks[key];
+    $('network-name').textContent=name;
+    $('network').dataset.mainnet=mainnet;
+    show($('network-kind'),mainnet?'Mainnet':'Testnet',mainnet?'主网':'测试网');
+    const note=$('network-note');
+    note.dataset.mainnet=mainnet;
+    if(mainnet)show(note,
+      name+' mainnet ('+Number(chainId)+') · Deploying or inscribing costs real ETH. Words are permanently public and cannot be edited. Inscriptions cannot be transferred. Check your wallet network and gas fees.',
+      name+' 主网（'+Number(chainId)+'）· 部署和刻字均消耗真实 ETH。文字永久公开、不可修改，刻字不可转让。请核对钱包网络和 Gas 费用。');
+    else show(note,
+      'Sepolia ('+Number(chainId)+') · Free to try with test ETH. No real ETH needed. Inscriptions are public, uneditable and non-transferable. The testnet may reset.',
+      'Sepolia 测试网（'+Number(chainId)+'）· 免费体验，仅消耗测试 ETH。文字公开、不可修改，刻字不可转让。测试网可能重置。');
+    show($('deploy-note'),'Deploy a new ERC-721 contract on '+name+'. This does not publish your words. Save the new address.',
+      '在 '+name+' 部署独立的 ERC-721 合约。部署不会公开上面的文字，请保存新地址。');
+    show($('deploy'),'Deploy on '+name,'在 '+name+' 部署');
+    if(!verified.has(key)){
+      try{
+        const saved=localStorage.getItem(storageKey(key));
+        if(validAddress(saved))verified.set(key,saved);
+        else if(key==='sepolia'&&saved===null){
+          const legacy=localStorage.getItem('tlt:sepolia:contract:v2');
+          if(validAddress(legacy)){
+            verified.set(key,legacy);
+            localStorage.setItem(storageKey(key),legacy);
+          }
+        }
+      }catch{}
+    }
+    address.value=drafts.get(key)??verified.get(key)??'';
+    modal.querySelector('details').open=false;
+    displayAddress();
+    resetStatus();
+  }
+  picker.onchange=()=>{
+    if(busy)picker.value=network;
+    else selectNetwork(picker.value);
+  };
+  address.oninput=()=>{
+    drafts.set(network,address.value);
+    displayAddress();
+    resetStatus();
+  };
+  $('copy-address').onclick=async()=>{
+    const key=network,saved=$('contract-address').textContent;
+    if(!saved||saved!==verified.get(key))return;
+    let copied=false;
+    try{await navigator.clipboard.writeText(saved);copied=true}catch{}
+    if(key!==network||saved!==$('contract-address').textContent)return;
+    if(copied)show($('copy-status'),'Copied','已复制');
+    else show($('copy-status'),'Select and copy the address above.','请选中上方地址，手动复制。');
+  };
   for(const button of buttons)button.onclick=async()=>{
     if(busy)return;
     const mode=button.id;
+    const key=network,{name,explorer}=networks[key];
     const text=modal.querySelector('blockquote').textContent;
     if(ceremony||(mode==='mint'&&(text!==line.value||!valid(text))))return;
     busy=true;
     for(const b of buttons)b.disabled=true;
-    address.disabled=true;
-    state.dataset.error=false;show(state,'','');
-    $('receipt').removeAttribute('href');show($('receipt'),'','');
+    picker.disabled=address.disabled=true;
+    resetStatus();
     try{
-      const result=await TLTWallet.perform({mode,provider:window.ethereum,address:address.value.trim(),
+      const result=await TLTWallet.perform({mode,network:key,provider:window.ethereum,address:address.value.trim(),
         line:text,motif:choices.indexOf(selected()),artifact:window.TLT,lang:document.documentElement.lang,
-        status:(msg,pair)=>show(state,...(pair||[msg,msg])),submitted:hash=>link('tx/'+hash,'View transaction','查看交易')});
+        status:(msg,pair)=>show(state,...(pair||[msg,msg])),submitted:hash=>{
+          $('receipt').href=explorer+'tx/'+hash;
+          show($('receipt'),'View '+name+' transaction ↗','查看 '+name+' 交易 ↗');
+        }});
       address.value=result.address;
-      try{localStorage.setItem(key,result.address)}catch{}
+      drafts.delete(key);
+      verified.set(key,result.address);
+      try{localStorage.setItem(storageKey(key),result.address)}catch{}
+      displayAddress();
       if(mode==='deploy'){
         show(state,'Contract deployed and verified. Save the address above. Inscribing requires separate confirmation.','部署成功，已核对合约代码。请复制上方地址保存，刻字仍需单独确认。');
         return;
       }
-      if(mode==='read')link('address/'+result.address+'#readContract','View contract','查看合约');
-      show(state,'#'+result.id+' · Read from Sepolia\n'+result.saved,'第 '+result.id+' 号 · 已从链上读回\n'+result.saved);
+      show(state,'#'+result.id+' · Read from '+name+'\n'+result.saved,'第 '+result.id+' 号 · 已从 '+name+' 读回\n'+result.saved);
       if(line.value===text){
         untouched=false;
         clearTimeout(editing);line.value=original=result.saved;select.value=choices[result.motif];
         update();stage(result.saved,false);
         modal.querySelector('blockquote').textContent=result.saved;
-        show($('folio'),'SEPOLIA　 /　 #'+result.id);
-        notice('Read inscription #'+result.id+' from Sepolia','已读回第 '+result.id+' 号刻字');
+        show($('folio'),name.toUpperCase()+'　 /　 #'+result.id);
+        notice('Read inscription #'+result.id+' from '+name,'已从 '+name+' 读回第 '+result.id+' 号刻字');
       }
     }catch(error){
       state.dataset.error=true;
@@ -282,7 +359,7 @@
       else if(error.translations)show(state,...error.translations);
       else show(state,'Wallet request failed. Check your wallet for details.','钱包请求失败，请在钱包中查看详情。');
     }finally{
-      busy=false;address.disabled=false;
+      busy=false;picker.disabled=address.disabled=false;
       for(const b of buttons)b.disabled=false;
       $('mint').disabled=!valid(line.value);
     }
