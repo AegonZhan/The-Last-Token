@@ -1,6 +1,10 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--cream:#fff3df;--gold:#ffcf8b;--muted:#bec5d2;--line:#e7e7f531;--gutter:clamp(32px,6vw,132px)}
+:root{color-scheme:dark;--cream:#fff3df;--gold:#ffcf8b;--muted:#bec5d2;--line:#e7e7f531;--serif:Georgia,"Songti SC","Source Han Serif SC","Noto Serif CJK SC","STSong",serif;--gutter:clamp(32px,6vw,132px)}
 body{margin:0;min-height:max(740px,100svh);color:var(--cream);background:#070d1c;position:relative;display:flex;flex-direction:column;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+body[data-motif=dusk]{--gold:#f0bf78;--cream:#fbecd0}
+body[data-motif=indigo]{--gold:#a4bccb;--cream:#e6dfcf}
+body[data-motif=slate]{--gold:#c0af91;--cream:#cfc8b8}
+body[data-motif=frost]{--gold:#c8d6df;--cream:#dce8ef}
 canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block;z-index:-1}
 [hidden]{display:none!important}
 a,button,input,textarea,select{color:inherit;background:none;font:inherit;border:0;padding:0;text-decoration:none}
@@ -12,22 +16,25 @@ header,footer,.row,.entry,.tag,#network{display:flex;align-items:center}
 header,footer{margin:0 var(--gutter);gap:26px}
 header{height:96px;gap:18px}
 .logo{display:flex;align-items:center}
-header>span,.tag,aside small{font:12px/1.4 ui-monospace,Consolas,monospace;letter-spacing:2px}
+.tag,aside small{font:12px/1.4 ui-monospace,Consolas,monospace;letter-spacing:2px}
 header>span{font:600 12px/1.4 system-ui,sans-serif;letter-spacing:2.6px}
-#language{margin-left:auto;min-width:40px;min-height:40px;font-size:13px;color:var(--muted)}
+#language{margin-left:auto;padding:0 14px;min-height:38px;border:1px solid var(--line);border-radius:36px;font-size:13px;color:var(--muted)}
 #language:hover{color:var(--gold)}
-#network{font-size:13px;border:1px solid var(--line);border-radius:36px;padding:8px 15px;background:#10172766;gap:9px}
+#network{font-size:13px;border:1px solid var(--line);border-radius:36px;padding:0 15px;min-height:38px;background:#10172766;gap:9px}
 #network svg{color:#b8c8f7}
 #network small{color:var(--muted);font-size:12px}
 #network small:before{content:'·';padding-right:8px}
-#network[data-mainnet=true] small{color:#ffac92}
+#network[data-mainnet=true] small,#network[data-mainnet=true] svg{color:#ffac92}
+#network[data-mainnet=true] small:before{content:'●';font-size:8px;vertical-align:middle}
 main{margin:auto 0 auto calc(var(--gutter) + 2.5vw);width:min(39vw,520px);padding:32px 0 28px}
 .tag{gap:10px;color:var(--gold);font-size:12px;letter-spacing:2.1px}
 .tag b{font:21px/1 system-ui}
-h1{font:normal clamp(84px,min(8.4vw,14vh),166px)/.9 Georgia,"Times New Roman",serif;letter-spacing:-.061em;margin:26px 0 24px}
+h1{font:normal clamp(84px,min(8.4vw,14vh),166px)/.9 var(--serif);letter-spacing:-.061em;margin:26px 0 24px}
 i{font-weight:400}
 em{color:var(--gold);font-style:normal}
-p{color:#d1d5df;letter-spacing:.045em;margin:0}
+p{color:#d1d5df;letter-spacing:.01em;margin:0}
+html[lang^=zh] p{letter-spacing:.045em}
+h1 em{margin-left:.02em}
 main>p{font-size:clamp(14px,1.12vw,19px);text-wrap:balance}
 form{margin-top:clamp(26px,5vh,56px);max-width:432px}
 label{font-size:13px;color:#dddfeb;letter-spacing:1px;display:block;margin-bottom:10px}
@@ -36,31 +43,49 @@ label{font-size:13px;color:#dddfeb;letter-spacing:1px;display:block;margin-botto
 #reader-open:hover,#restore:hover{text-decoration:underline;text-underline-offset:4px}
 #reader{width:490px}
 #reader-status{min-height:0}
-#recovered-line{white-space:pre-wrap;line-height:1.6;font:20px/1.6 Georgia,"Songti SC",serif}
+#recovered-line{white-space:pre-wrap;font:20px/1.6 var(--serif)}
 #starlight{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:12px;margin-top:20px;padding:18px 0;border-block:1px solid var(--line);background:radial-gradient(ellipse at center,#27354d88,transparent 72%)}
-#starlight span{display:grid;grid-template-rows:repeat(8,1fr);grid-auto-flow:column;max-width:100%;width:calc(var(--columns) * 10px);aspect-ratio:var(--columns)/8}
+#starlight span{display:grid;grid-template-rows:repeat(8,1fr);grid-auto-flow:column;max-width:100%;width:calc(var(--columns) * 10px);aspect-ratio:var(--columns)/8;--columns:attr(data-columns type(<number>))}
+@supports not (width:attr(data-columns px)){
+ #starlight{container-type:inline-size}
+ #starlight span{grid-auto-columns:min(10px,100cqi / 48);grid-template-rows:repeat(8,min(10px,100cqi / 48))}
+}
 #starlight i{place-self:center;width:44%;aspect-ratio:1;border-radius:50%;background:#a9bfe329}
 #starlight .lit{background:#ffdda3;box-shadow:0 0 5px #ffa54d9a}
 .entry,#contract{background:#0d1322d4;border:1px solid #eff1ff50;border-radius:10px;width:100%;padding:0 17px}
-.entry:focus-within,#contract:focus{outline:none;border-color:var(--gold)}
+.entry{padding:14px 18px;align-items:flex-end}
+#meter{padding-bottom:2px}
+.entry:focus-within,#contract:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #ffcf8b26}
 input{min-width:0;flex:1;height:54px;font-size:16px}
-textarea{flex:1;min-width:0;resize:vertical;min-height:64px;max-height:40vh;padding:6px 0;line-height:1.55;font-size:16px}
+textarea{flex:1;min-width:0;resize:vertical;min-height:72px;max-height:40vh;padding:0;line-height:1.6;font-size:16px}
 .entry textarea:focus{outline:none}
 .choices{display:flex;align-items:center;gap:10px;margin-top:13px;font-size:13px;flex-wrap:wrap}
 .choices label{margin:0;letter-spacing:0}
-select{background:#101827;border:1px solid var(--line);border-radius:6px;padding:5px;cursor:pointer}
+select{background:#101827;border:1px solid #e7e7f56b;border-radius:6px;padding:7px 10px;min-height:36px;cursor:pointer}
 select:disabled{opacity:.85}
-#text-save{color:var(--gold);margin-left:auto}
+#text-save,#paper{color:var(--muted);margin-left:auto}
+#text-save:hover,#paper:hover{color:var(--gold)}
 #paste-warning{color:#ffac92}
 #wallet blockquote,#poem{white-space:pre-wrap}
 #wallet{width:520px;max-width:min(520px,93vw);padding-block:24px}
-#wallet-language{position:absolute;right:64px;top:16px;color:var(--gold);font-size:13px;min-height:32px}
-#wallet h2{margin:0 0 12px}
-#wallet p{line-height:1.55;letter-spacing:.015em}
-#target-network{width:100%;padding:9px}
+.wallet-heading{display:flex;align-items:center;gap:12px;margin:0 44px 12px 0}
+#wallet .close{top:23px}
+#wallet-language{margin-left:auto;flex:none;color:var(--gold);font-size:13px;min-height:38px}
+#wallet h2{margin:0;line-height:1.25}
+#wallet p{line-height:1.55}
+#wallet label,#wallet blockquote{border-top:1px solid var(--line);padding:16px 0 0}
+#wallet label::before,#wallet blockquote::before{font:11px/1.4 ui-monospace,Consolas,monospace;letter-spacing:2px;color:var(--gold);margin-right:10px}
+label[for=target-network]::before{content:"01"}
+#wallet blockquote::before{content:"02  Words";display:block;margin-bottom:8px}
+html[lang^=zh] #wallet blockquote::before{content:"02  刻字"}
+label[for=contract]::before{content:"03"}
+#target-network{width:100%}
 #network-note{padding:10px 14px;border-radius:8px;background:#1b2940;color:#d8e5ff}
-#network-note[data-mainnet=true]{background:#472426;color:#ffceb4;border:1px solid #f59977;font-weight:600}
-#wallet blockquote{margin:12px 0 0}
+#network-note[data-mainnet=true]{background:#2a1b1b;color:#ffceb4;border:0;border-left:3px solid #e48a6a;font-weight:500}
+#network-note[data-mainnet=true]::before{content:"MAINNET · REAL ETH";display:block;font:11px/1.4 ui-monospace,Consolas,monospace;letter-spacing:2px;color:#ffac92;margin-bottom:4px}
+html[lang^=zh] #network-note[data-mainnet=true]::before{content:"主网 · 消耗真实 ETH"}
+#wallet:has(#network-note[data-mainnet=true]) #mint{background:transparent;color:#ffceb4;border-color:#e48a6a;box-shadow:none}
+#wallet blockquote{margin:12px 0 0;border-left:0;font:18px/1.6 var(--serif)}
 #wallet #mint-motif{font-size:13px;color:var(--muted);margin:4px 0 14px}
 #contract-info{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;color:var(--muted);font-size:13px}
 #contract-address{width:100%;overflow-wrap:anywhere;user-select:all;color:var(--cream)}
@@ -68,9 +93,9 @@ select:disabled{opacity:.85}
 #wallet .row button{font-size:14px;white-space:normal;line-height:1.3;padding:0 6px}
 #wallet details summary{font-size:13px;color:var(--muted)}
 #wallet #deploy{width:auto;font-size:13px;height:38px}
-@media(max-width:420px){.choices{gap:5px}.choices,.choices label{font-size:12px}}
+#chain{flex:0 0 auto;padding:0 22px}
 .entry small{color:var(--muted);font:12px monospace;white-space:nowrap;padding-left:9px}
-.row{gap:12px;margin-top:14px}
+.row{gap:12px;margin-top:22px}
 .row button,#deploy{border:1px solid #eee8dc62;border-radius:10px;font-size:15px;letter-spacing:.03em;font-weight:500;height:50px;flex:1;white-space:nowrap;background:#15192899}
 .row button:hover,#deploy:hover,#network:hover{border-color:var(--gold);background-color:#2a2831}
 .row .gold{color:#21150e;background:var(--gold);border-color:transparent;font-weight:650}
@@ -78,17 +103,16 @@ select:disabled{opacity:.85}
 output{display:block;color:var(--muted);font-size:13px;margin-top:13px;min-height:22px;white-space:pre-line;overflow-wrap:anywhere}
 [data-error=true]{color:#ffac92!important}
 aside{position:absolute;top:66%;left:52%;width:39%;text-align:center;text-shadow:0 1px 12px #040816;pointer-events:none;transform:translateY(-20%)}
-#poem{font:normal clamp(21px,2.2vw,42px)/1.58 Georgia,"Songti SC",SimSun,serif;letter-spacing:.15em;overflow-wrap:anywhere;color:var(--cream);transition:opacity .5s;max-height:5em;overflow:auto;pointer-events:auto}
+#poem{font:normal clamp(21px,2.2vw,42px)/1.58 var(--serif);letter-spacing:.15em;overflow-wrap:anywhere;color:var(--cream);transition:opacity .5s;max-height:5em;overflow:auto;pointer-events:auto}
 #poem.long{font-size:clamp(15px,1.3vw,26px);letter-spacing:.04em}
-aside small{display:inline-block;font-size:10px;color:#edd4b5;letter-spacing:2px;margin-top:14px}
+aside small{display:inline-block;font-size:11px;color:#edd4b5;letter-spacing:2px;margin-top:14px}
 footer{border-top:1px solid var(--line);height:75px;color:#c6cbd8;font-size:13px}
-#paper{margin-left:auto;color:var(--gold)}
 #paper-dialog{width:720px;max-width:min(93vw,760px)}
 #sheet{display:block;width:100%;aspect-ratio:3/2;background:#fffcf3}
 dialog{padding:38px;max-width:min(490px,93vw);max-height:92svh;border-radius:20px;background:#10182a;color:var(--cream);border:1px solid var(--line);box-shadow:0 36px 90px #0009}
-dialog::backdrop{background:#020713be;backdrop-filter:blur(9px)}
-dialog .close{position:absolute;right:14px;top:10px;font-size:27px;width:40px;color:#ddd}
-dialog h2{font:normal 25px/1.6 Georgia,"Songti SC",SimSun,serif;margin:16px 0}
+dialog::backdrop{background:#020713d0;backdrop-filter:blur(4px)}
+dialog .close{position:absolute;right:14px;top:10px;font-size:27px;width:40px;height:40px;line-height:1;color:#ddd}
+dialog h2{font:normal 25px/1.6 var(--serif);margin:16px 0}
 dialog p{font-size:14px;line-height:1.85;margin:12px 0}
 blockquote{margin:20px 0;padding:8px 14px;color:var(--gold);border-left:2px solid var(--gold);overflow-wrap:anywhere}
 dialog a,summary{color:var(--gold);font-size:14px}
@@ -101,7 +125,7 @@ details{margin-top:22px}
  header{height:72px;gap:10px}
  header img{width:52px}
  header>span{letter-spacing:1.4px;font-size:10px}
- #network{padding:7px 10px;gap:6px}
+ #network{padding:0 10px;gap:6px}
  #network small{font-size:11px}
  main{display:flex;flex-direction:column;align-items:center;margin:0 auto;width:100%;padding:24px var(--gutter) 12px;text-align:center}
  h1{font-size:clamp(42px,10vw,76px);line-height:1.1;margin:12px 0}
@@ -109,19 +133,42 @@ details{margin-top:22px}
  h1 i:before{content:" "}
  .tag{font-size:10px}
  main>p{font-size:13px}
- form{margin-top:calc(clamp(344px,79vw,486px) + min(24vw,128px));width:100%;text-align:left}
- aside{left:7%;width:86%;top:calc(var(--water) - 47px)}
- aside small{margin-top:6px;font-size:9px}
+ form{position:relative;--lake:min(24vw,128px);margin-top:calc(clamp(344px,79vw,486px) + var(--lake));width:100%;text-align:left}
+ aside{left:50%;width:86vw;top:calc(-71px - var(--lake));transform:translate(-50%,-20%)}
+ aside small{margin-top:6px}
  #poem.long{font-size:14px}
  footer{margin-top:auto;height:64px;font-size:12px;gap:14px}
  dialog{padding:30px 22px}
 }
-@media(max-width:520px){#network{font-size:12px}#network small{display:none}#network svg{width:10px}footer{gap:0;justify-content:space-between}#save{margin:0}.row button{font-size:14px}}
-@media(max-width:400px){#wallet h2{font-size:21px;margin-right:84px}header>span{display:none}}
+@media(max-width:680px){
+ #paper{margin:0}
+ footer{font-size:11px;gap:8px;flex-wrap:wrap;justify-content:space-between}
+}
+@media(max-width:520px){
+ #network{font-size:12px}
+ #network small{display:none}
+ #network[data-mainnet=true] small{display:inline;font-size:0}
+ #network[data-mainnet=true] small:before{padding-right:0}
+ #network svg{width:10px}
+ footer{gap:0}
+ #save{margin:0}
+ .row button{font-size:14px}
+}
+@media(max-width:480px){
+ footer{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;height:auto;padding:12px 0;row-gap:14px}
+ footer button,footer a{display:grid;place-items:center;min-height:44px;font-size:12px}
+}
+@media(max-width:460px){
+ dialog .row{flex-direction:column;align-items:stretch}
+ dialog .row button{flex:none;height:44px}
+ .choices{gap:5px}
+ .choices,.choices label{font-size:12px}
+}
+@media(max-width:400px){
+ #wallet h2{font-size:21px}
+ header>span{display:none}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:680px){#paper{margin:0}footer{font-size:11px;gap:8px;flex-wrap:wrap;justify-content:space-between}}
-@media(max-width:460px){dialog .row{flex-direction:column;align-items:stretch}dialog .row button{flex:none;height:44px}}
-@media(max-width:480px){footer{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;height:auto;padding:12px 0;row-gap:14px}}
 @page{size:A4 landscape;margin:0}
 @media print{
   body:has(#paper-dialog[open]){display:block;position:static;width:297mm;min-height:0;height:209mm;background:white}

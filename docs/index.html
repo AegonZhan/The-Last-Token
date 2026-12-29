@@ -26,8 +26,8 @@
 <div class="row"><button class="gold" id="launch" data-zh="点亮烟花　✳">Light the sky　✳</button><button type="button" id="chain" data-zh="刻到链上　↗">Inscribe　↗</button></div>
 <output id="notice" aria-live="polite"></output>
 <button id="restore" type="button" hidden data-zh="↶ 恢复之前的草稿">↶ Restore draft</button>
-</form></main>
 <aside><div id="poem" dir="auto"></div><small id="folio">THE LAST TOKEN　 /　 PREVIEW</small></aside>
+</form></main>
 <footer><a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener">GitHub ↗</a><button id="about" data-zh="关于作品">About</button><a href="./light02.html" data-zh="纸上放映室 ♪">Paper cinema ♪</a><button id="paper" data-zh="透光星图 ✦">Light card ✦</button><button id="save" data-zh="保存纪念画 ↓">Save artwork ↓</button><button id="pause">Pause Ⅱ</button></footer>
 <dialog id="reader" aria-labelledby="reader-title">
 <button class="close" aria-label="Close">×</button>
@@ -58,9 +58,11 @@
 <p><a href="./index.html?ceremony=1" data-zh="打开空白仪式页 ↗">Open a blank ceremony ↗</a> <span data-zh="不预填、不预播、不连接钱包。">No preset words, autoplay or wallet.</span></p>
 <a href="https://github.com/AegonZhan/The-Last-Token" target="_blank" rel="noopener" data-zh="阅读项目与合约 ↗">View the project and contract ↗</a></dialog>
 <dialog id="wallet" aria-labelledby="wallet-title"><button class="close" aria-label="Close">×</button>
-<button id="wallet-language" lang="zh-CN">中文</button>
+<div class="wallet-heading">
 <h2 id="wallet-title" data-zh="链上刻字">On-chain inscription</h2>
-<label for="target-network" data-zh="目标网络">Target network</label>
+<button id="wallet-language" lang="zh-CN">中文</button>
+</div>
+<label for="target-network" data-zh="网络">Network</label>
 <select id="target-network" autocomplete="off" aria-describedby="network-note">
 <option value="sepolia" data-zh="Ethereum Sepolia · 测试网">Ethereum Sepolia · Testnet</option>
 <option value="base" data-zh="Base · 主网 L2">Base · Mainnet L2</option>
@@ -69,7 +71,7 @@
 <p id="network-note" role="status"></p>
 <p data-zh="每个地址在同一合约只能刻一次。本版未预设官方地址，请核对合约来源。请勿写入隐私或未经许可的内容。">One inscription per address per contract. No official address is preset. Verify the source and address. Omit private content and get permission to share others’ words.</p>
 <blockquote dir="auto"></blockquote><p id="mint-motif"></p>
-<label for="contract" data-zh="合约地址">Contract address</label><input id="contract" placeholder="0x… Paste a TLT contract address" spellcheck="false" autocomplete="off">
+<label for="contract" data-zh="合约">Contract</label><input id="contract" placeholder="0x… Paste a TLT contract address" spellcheck="false" autocomplete="off">
 <div id="contract-info" hidden>
 <code id="contract-address"></code>
 <button id="copy-address" data-zh="复制合约地址">Copy contract address</button>

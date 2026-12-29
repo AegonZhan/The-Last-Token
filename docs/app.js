@@ -178,7 +178,7 @@
       const bytes=new TextEncoder().encode(text);
       for(let i=0;i<bytes.length;i+=48){
         const band=document.createElement('span'),slice=bytes.slice(i,i+48);
-        band.style.setProperty('--columns',slice.length);
+        band.dataset.columns=slice.length;
         for(const byte of slice)for(let bit=128;bit;bit>>=1){
           const dot=document.createElement('i');
           if(byte&bit)dot.className='lit';

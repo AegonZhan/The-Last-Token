@@ -9,8 +9,7 @@
   const rgb=hex=>hex.slice(1).match(/../g).map(c=>parseInt(c,16)).join(',');
   function choose(name){
     motif=name;theme=themes[name];
-    document.body.style.setProperty('--gold',theme.accent);
-    document.body.style.setProperty('--cream',theme.light);
+    document.body.dataset.motif=name;
   }
   const tau = 2*Math.PI;
   const palettes = ['255,193,113','255,151,119','141,201,255','217,167,255','118,234,204'];
@@ -270,7 +269,6 @@
     const base=document.querySelector('form').getBoundingClientRect().top-view.getBoundingClientRect().top-lake;
     const size=mobile?Math.min(w*.305,gap*.34):Math.min(w*.19,h*.232);
     const box={w,h,mobile,size,x:w*(mobile?.5:.715),y:mobile?base-gap*.655:h*.368,water:mobile?base-24:h*.789};
-    document.querySelector('aside').style.setProperty('--water',box.water+'px');
     scene=makeScene(box,word,d);render();
   }
   function preview(line,animate,name){
